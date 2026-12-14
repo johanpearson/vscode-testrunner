@@ -1,4 +1,4 @@
-# Stop hook: typecheck, lint, format, test and code-ratchet must pass before Claude stops.
+# Stop hook: typecheck, lint, format, test, the C# checks and code-ratchet must pass before Claude stops.
 # Exit 2 blocks the stop and sends stderr to Claude. code-ratchet exit 2 (could
 # not run, e.g. no origin/main) only warns the user and does not block.
 
@@ -17,7 +17,7 @@ function Format-Failure($result) {
 }
 
 $failures = @()
-foreach ($command in 'npm run -s typecheck', 'npm run -s lint', 'npm run -s format:check', 'npm test --silent') {
+foreach ($command in 'npm run -s typecheck', 'npm run -s lint', 'npm run -s format:check', 'npm test --silent', 'npm run -s check:cs') {
   $result = Invoke-Check $command
   if ($result.Code -ne 0) { $failures += Format-Failure $result }
 }

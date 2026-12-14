@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="NUnit.Sample/NUnit.Sample.csproj" />
+  <Project Path="XunitV2.Sample/XunitV2.Sample.csproj" />
+  <Project Path="XunitV3.Sample/XunitV3.Sample.csproj" />
+</Solution>

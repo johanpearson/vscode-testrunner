@@ -4,9 +4,11 @@
 
 A VS Code extension that finds, runs and debugs tests, for C# and TypeScript/JavaScript. Python and Java are out of scope for now.
 
-There is no extension code yet, only the repo tooling. This repo is public: never put names or details from other, private repos in it.
+There is no extension code yet, only the repo tooling and the C# sample solution. The product is called Casetree; the spec is issue #2. This repo is public: never put names or details from other, private repos in it.
 
 Stack: TypeScript (strict), Node 24, Vitest, ESLint flat config with typescript-eslint, code-ratchet (pinned exact version).
+
+C# stack: .NET 10 SDK (`global.json`), xUnit v3 for our own tests, package versions in `Directory.Packages.props`. The C# helper from the spec is not built yet.
 
 | Command                           | Use                                |
 | --------------------------------- | ---------------------------------- |
@@ -15,11 +17,20 @@ Stack: TypeScript (strict), Node 24, Vitest, ESLint flat config with typescript-
 | `npm run lint`                    | ESLint                             |
 | `npm run format`                  | Prettier, rewrites files           |
 | `npm run format:check`            | Prettier, check only               |
+| `npm run check:cs`                | C# build, format check and tests   |
+| `dotnet format Casetree.slnx`     | Fixes C# formatting                |
 | `npm run quality`                 | code-ratchet against `origin/main` |
 | `npx code-ratchet --file <paths>` | Score specific files               |
 | `npx code-ratchet --list`         | Also list every file below 10      |
 
-A Stop hook runs typecheck, lint, format:check, tests and code-ratchet before Claude may stop. CI runs the same checks on every PR.
+A Stop hook runs typecheck, lint, format:check, tests, check:cs and code-ratchet before Claude may stop. CI runs the same checks on every PR.
+
+## C#
+
+- Warnings are errors, with the built-in analyzers at `latest-recommended`. code-ratchet does not score C#, so keep C# code small and fix findings instead of suppressing them.
+- `samples/` holds tests that C# runners often get wrong. Some fail or are skipped on purpose, so never run `dotnet test` on `Casetree.slnx` or `samples/Samples.slnx` as a check. Use `npm run check:cs`.
+- `samples/expected-tests.json` records the name, outcome and source line of every sample test. Update it in the same change as the samples. See `samples/README.md`.
+- Use the `xunit.v3.mtp-off` package, not `xunit.v3`. The latter needs Microsoft.Testing.Platform, which the .NET 10 SDK does not run through VSTest.
 
 ## Principles
 
@@ -35,7 +46,7 @@ ponytail is always on at level full in this repo.
 - Tests: tdd wins over ponytail. ponytail's "one small test or a self-check" never replaces a failing test first.
 - Code size: ponytail wins. Write the smallest change that makes the test green.
 - Shape: /architect settles module shape and public types. tdd then picks seams inside that shape. ponytail decides whether a new type is needed at all; typescript-best-practices decides how it looks once it is.
-- Done means verification-before-completion passed: fresh output of typecheck, lint, test and code-ratchet in the same message as the claim. blast-radius covers what lies outside the diff; it does not replace this.
+- Done means verification-before-completion passed: fresh output of typecheck, lint, test, check:cs and code-ratchet in the same message as the claim. blast-radius covers what lies outside the diff; it does not replace this.
 - code-ratchet is a hard gate and beats every skill. Its rules are never loosened. New files score 10. Touched files never score lower than on main. Fix findings by simplifying, never by suppressing. Never add `@generated` to hand-written code.
 - Tests are ratchet-clean too: table-driven `it.each`, shared fixtures and small assertion helpers instead of long assertion runs.
 - Comments: none that restate the code. Allowed: one-line why-comments for non-obvious decisions, and ponytail's `shortcut: <the limit>, <when to upgrade>` comments.
