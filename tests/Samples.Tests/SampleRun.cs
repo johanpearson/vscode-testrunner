@@ -3,17 +3,16 @@ using System.Xml.Linq;
 
 namespace Samples.Tests;
 
-/// <summary>Runs a sample project with dotnet test and reads what the framework reported.</summary>
 internal static class SampleRun
 {
     private static readonly XNamespace Trx = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";
 
-    public static async Task<IEnumerable<string>> Results(string project, CancellationToken cancel)
+    public static async Task<IEnumerable<string>> RunAsync(string project, CancellationToken cancel)
     {
         var folder = Directory.CreateTempSubdirectory("casetree-samples-");
         try
         {
-            var output = await DotnetTest(project, folder.FullName, cancel);
+            var output = await DotnetTestAsync(project, folder.FullName, cancel);
             var report = Path.Combine(folder.FullName, "results.trx");
             Assert.True(File.Exists(report), output);
             return Read(XDocument.Load(report));
@@ -25,13 +24,13 @@ internal static class SampleRun
     }
 
     // The exit code is ignored because the samples contain failing tests on purpose.
-    private static async Task<string> DotnetTest(string project, string folder, CancellationToken cancel)
+    private static async Task<string> DotnetTestAsync(string project, string folder, CancellationToken cancel)
     {
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true };
         string[] arguments =
         [
             "test",
-            Path.Combine(Repo.Samples, project, project + ".csproj"),
+            Path.Combine(SamplesFolder.Path, project, project + ".csproj"),
             "--logger", "trx;LogFileName=results.trx",
             "--results-directory", folder,
         ];

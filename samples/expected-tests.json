@@ -130,7 +130,7 @@
     "class": "Shop.Pricing.PriceTests",
     "method": "Discount_is_applied",
     "name": "No discount",
-    "outcome": "Passed",
+    "outcome": "Failed",
     "file": "PriceTests.cs",
     "line": 51
   },

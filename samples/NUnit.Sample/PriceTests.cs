@@ -12,7 +12,7 @@ public class PriceTests
         yield return new TestCaseData(501, 450).SetName("v2.1 rounding (legacy)");
         yield return new TestCaseData(1000, 900).SetName("customer says \"half price\"");
         yield return new TestCaseData(100, 100).SetName("No discount");
-        yield return new TestCaseData(200, 200).SetName("No discount");
+        yield return new TestCaseData(200, 100).SetName("No discount");
     }
 
     private static IEnumerable<TestCaseData> FreeShipping()

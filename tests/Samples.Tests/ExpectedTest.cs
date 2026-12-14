@@ -14,6 +14,6 @@ public sealed record ExpectedTest(
 {
     public static IReadOnlyList<ExpectedTest> All { get; } =
         JsonSerializer.Deserialize<ExpectedTest[]>(
-            System.IO.File.ReadAllText(Path.Combine(Repo.Samples, "expected-tests.json")),
+            System.IO.File.ReadAllText(Path.Combine(SamplesFolder.Path, "expected-tests.json")),
             JsonSerializerOptions.Web)!;
 }
