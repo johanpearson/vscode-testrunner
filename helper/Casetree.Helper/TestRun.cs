@@ -80,6 +80,13 @@ internal sealed class TestRun(IReadOnlyList<ProjectRun> projects, Action<Event> 
                 write(tally.Add(Status(result.Outcome), result.Duration.TotalMilliseconds));
             }
         }
+
+        // A test that was not selected can be listed too, if it has the same ID as a selected one.
+        var active = (testRunChangedArgs?.ActiveTests ?? []).Select(Method).OfType<TestMethod>();
+        foreach (var tally in active.Select(method => tallies.GetValueOrDefault(method)).OfType<Tally>().Where(tally => tally.Incomplete))
+        {
+            write(tally.Result(complete: false));
+        }
     }
 
     // The last results arrive only here.
@@ -94,7 +101,7 @@ internal sealed class TestRun(IReadOnlyList<ProjectRun> projects, Action<Event> 
         // After a crash the missing cases are unknown, and the method gets no status.
         if (!testRunCompleteArgs.IsAborted)
         {
-            foreach (var tally in tallies.Values.Where(tally => tally.Incomplete))
+            foreach (var tally in tallies.Values.Where(tally => tally is { Incomplete: true, Started: true }))
             {
                 write(tally.Result(complete: true));
             }

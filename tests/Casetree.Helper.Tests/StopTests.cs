@@ -48,6 +48,20 @@ public sealed class StopTests
         Assert.Equal(["Tests.Works passed"], (await helper.Run(loaded.Projects())).Statuses());
     }
 
+    [Fact]
+    public async Task Shows_which_test_is_running()
+    {
+        using var folder = new TestFolder();
+        folder.AddRunnableProject("A", EndlessTests);
+        using var helper = HelperProcess.Start();
+        await helper.Start(await helper.Load(folder.Path));
+
+        var events = await helper.Read(until: "result");
+        events.AddRange(await helper.Read(until: "result"));
+
+        Assert.Equal(["Tests.A_tells_its_process passed", "Tests.B_never_ends running"], events.Statuses());
+    }
+
     private static async Task<Process> TestProcess(TestFolder folder)
     {
         var timeout = Stopwatch.StartNew();

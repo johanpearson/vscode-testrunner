@@ -77,7 +77,7 @@ internal sealed class HelperProcess : IDisposable
     public async Task<List<HelperEvent>> Read(string until)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromMinutes(2));
+        timeout.CancelAfter(TimeSpan.FromMinutes(1));
         List<HelperEvent> events = [];
         while (events.LastOrDefault()?.Kind != until
             && await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)

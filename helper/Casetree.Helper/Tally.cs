@@ -7,7 +7,9 @@ internal sealed class Tally(TestMethod method, int cases)
     private int remaining = cases;
     private double duration;
 
-    public bool Incomplete => remaining > 0 && seen.Count > 0;
+    public bool Started => seen.Count > 0;
+
+    public bool Incomplete => remaining > 0;
 
     public ResultEvent Add(TestStatus status, double milliseconds)
     {
