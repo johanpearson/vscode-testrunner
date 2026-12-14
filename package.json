@@ -11,7 +11,7 @@
     "quality": "code-ratchet",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:cs": "dotnet build Casetree.slnx && dotnet format Casetree.slnx --verify-no-changes --no-restore && dotnet test tests/Samples.Tests --no-build"
+    "check:cs": "dotnet build Casetree.slnx && dotnet format Casetree.slnx --verify-no-changes --no-restore && dotnet test tests/Samples.Tests --no-build && dotnet test tests/Casetree.Helper.Tests --no-build"
   },
   "repository": {
     "type": "git",
