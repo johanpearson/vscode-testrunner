@@ -3,8 +3,9 @@ import type { TestProject } from "../shared/messages.js";
 import { type Action, move } from "./move.js";
 import { RowView } from "./row.js";
 import { rowsOf } from "./rows.js";
+import { sectionsOf } from "./sections.js";
 
-interface ListProps {
+export interface ListProps {
   projects: TestProject[];
   collapsed: string[];
   saveCollapsed: (keys: string[]) => void;
@@ -14,6 +15,8 @@ export function TestList({ projects, collapsed: saved, saveCollapsed }: ListProp
   const [collapsed, setCollapsed] = useState(() => new Set(saved));
   const [selected, setSelected] = useState<string>();
   const rows = useMemo(() => rowsOf(projects, collapsed), [projects, collapsed]);
+  // Each section is an element of its own, so that its header only sticks while its tests are in view.
+  const sections = useMemo(() => [...sectionsOf(rows).values()], [rows]);
   const selectedIndex = rows.findIndex((row) => row.key === selected);
   const selectedId = selectedIndex < 0 ? undefined : `row-${selectedIndex}`;
 
@@ -23,9 +26,9 @@ export function TestList({ projects, collapsed: saved, saveCollapsed }: ListProp
 
   const act = (action: Action | undefined) => {
     if (!action) return;
-    if ("select" in action) return setSelected(action.select);
-    const next = collapsed.symmetricDifference(new Set([action.toggle]));
-    setSelected(action.toggle);
+    setSelected(action.key);
+    if (action.kind === "select") return;
+    const next = collapsed.symmetricDifference(new Set([action.key]));
     setCollapsed(next);
     saveCollapsed([...next]);
   };
@@ -45,14 +48,12 @@ export function TestList({ projects, collapsed: saved, saveCollapsed }: ListProp
       aria-activedescendant={selectedId}
       onKeyDown={onKeyDown}
     >
-      {rows.map((row, index) => (
-        <RowView
-          key={row.key}
-          row={row}
-          id={`row-${index}`}
-          selected={index === selectedIndex}
-          onClick={() => act(row.kind === "section" ? { toggle: row.key } : { select: row.key })}
-        />
+      {sections.map((section) => (
+        <div key={section[0]?.row.key} role="none">
+          {section.map(({ row, index }) => (
+            <RowView key={row.key} row={row} id={`row-${index}`} selected={index === selectedIndex} act={act} />
+          ))}
+        </div>
       ))}
     </div>
   );

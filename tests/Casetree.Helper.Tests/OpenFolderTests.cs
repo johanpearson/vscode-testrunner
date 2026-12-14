@@ -27,6 +27,9 @@ public sealed class OpenFolderTests
             public partial class Orders { [TestCaseSource("X")] public void Second(int x) { } public void Helper() { } }
             public class Outer { public class Inner { [Fast] public void Custom() { } } }
             public class NoTests { }
+            public class Box { [Test] public void Works() { } }
+            public class Box<T> { [Smoke] public void Works() { } }
+            public class SmokeAttribute : TestAttribute { }
             public interface ITestBuilder { }
             public class FastAttribute : System.Attribute, ITestBuilder { }
             """);
@@ -34,9 +37,31 @@ public sealed class OpenFolderTests
         var events = await HelperProcess.Open(folder.Path);
 
         Assert.Equal(
-            ["Shop.Orders.Inherited", "Shop.Orders.Own", "Shop.Orders.Second", "Shop.Outer+Inner.Custom"],
+            ["Shop.Box.Works", "Shop.Box<T>.Works", "Shop.Orders.Inherited", "Shop.Orders.Own", "Shop.Orders.Second", "Shop.Outer+Inner.Custom"],
             Methods(events[0].Project!));
         Assert.Empty(Directory.GetFiles(folder.Path, "A.dll", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task Reads_the_tests_of_every_target_framework_once()
+    {
+        using var folder = new TestFolder();
+        folder.AddProject("A", """
+            class Tests
+            {
+                [Test] public void Always() { }
+            #if NET9_0_OR_GREATER
+                [Test] public void Only_new() { }
+            #else
+                [Test] public void Only_old() { }
+            #endif
+            }
+            """, framework: "net8.0;net10.0");
+
+        var events = await HelperProcess.Open(folder.Path);
+
+        Assert.Equal(["project", "loaded"], events.Select(e => e.Kind));
+        Assert.Equal([".Tests.Always", ".Tests.Only_new", ".Tests.Only_old"], Methods(events[0].Project!));
     }
 
     private static IEnumerable<string> Methods(TestProject project) => project.Classes

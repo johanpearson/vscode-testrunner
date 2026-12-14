@@ -5,7 +5,6 @@ export interface Notice {
   button?: { label: string; sends: PanelMessage["kind"] };
 }
 
-// What the panel says when there are no tests to list.
 export function noticeOf(state: PanelState): Notice | undefined {
   switch (state.kind) {
     case "noFolder":
@@ -15,13 +14,23 @@ export function noticeOf(state: PanelState): Notice | undefined {
       };
     case "untrusted":
       return {
-        text: "Casetree reads, builds and runs your projects, so it waits until you trust this workspace.",
+        text: "Reading a C# project can run code from it, so Casetree waits until you trust this workspace.",
         button: { label: "Manage trust", sends: "trust" },
       };
     case "stopped":
       return { text: state.message, button: { label: "Try again", sends: "restart" } };
     case "tests":
-      if (state.projects.length > 0) return undefined;
-      return { text: state.loading ? "Looking for tests..." : "No NUnit tests were found in this folder." };
+      return state.projects.length > 0 ? undefined : { text: emptyText(state) };
+    default: {
+      const _exhaustive: never = state;
+      return _exhaustive;
+    }
   }
+}
+
+function emptyText({ loading, problems }: Extract<PanelState, { kind: "tests" }>): string {
+  if (loading) return "Looking for tests...";
+  if (problems.length > 0)
+    return "Some projects could not be read, and no tests were found. Open the problems above for details.";
+  return "No NUnit tests were found in this folder.";
 }

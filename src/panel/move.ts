@@ -1,6 +1,9 @@
 import type { Row } from "./rows.js";
 
-export type Action = { select: string } | { toggle: string };
+export interface Action {
+  kind: "select" | "toggle";
+  key: string;
+}
 
 interface KeyPress {
   rows: Row[];
@@ -24,12 +27,12 @@ export function move({ rows, selected, key }: KeyPress): Action | undefined {
   const last = rows.length - 1;
   const target = steps.get(key)?.(index, last);
   const next = target === undefined ? undefined : rows[Math.min(Math.max(target, 0), last)];
-  return next && { select: next.key };
+  return next && { kind: "select", key: next.key };
 }
 
 // What a key does to the selected row itself, before it moves the selection.
 function ownAction(row: Row | undefined, key: string): Action | undefined {
-  if (row?.kind === "method") return key === "ArrowLeft" ? { select: row.section } : undefined;
+  if (row?.kind === "method") return key === "ArrowLeft" ? { kind: "select", key: row.section } : undefined;
   const toggles = row && ["Enter", row.open ? "ArrowLeft" : "ArrowRight"].includes(key);
-  return toggles ? { toggle: row.key } : undefined;
+  return toggles ? { kind: "toggle", key: row.key } : undefined;
 }

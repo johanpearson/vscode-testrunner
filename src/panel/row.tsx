@@ -1,13 +1,14 @@
+import type { Action } from "./move.js";
 import type { Row } from "./rows.js";
 
 interface RowProps {
   row: Row;
   id: string;
   selected: boolean;
-  onClick: () => void;
+  act: (action: Action) => void;
 }
 
-export function RowView({ row, id, selected, onClick }: RowProps) {
+export function RowView({ row, id, selected, act }: RowProps) {
   const section = row.kind === "section";
   return (
     <div
@@ -18,7 +19,7 @@ export function RowView({ row, id, selected, onClick }: RowProps) {
       aria-expanded={section ? row.open : undefined}
       aria-selected={selected}
       aria-label={section ? `${row.title}, ${row.location}, ${tests(row.count)}` : `${row.name}, not run`}
-      onClick={onClick}
+      onClick={() => act({ kind: section ? "toggle" : "select", key: row.key })}
     >
       {section ? (
         <>

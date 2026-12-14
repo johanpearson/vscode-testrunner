@@ -2,15 +2,17 @@ import { describe, expect, it } from "vitest";
 import type { PanelState } from "../shared/messages.js";
 import { noticeOf } from "./notice.js";
 
-const tests = { kind: "tests", loading: false, problems: [], projects: [] } as const;
+const tests = { kind: "tests" as const, loading: false, problems: [], projects: [] };
 
 describe("noticeOf", () => {
   it.each<{ state: PanelState; text: RegExp; button?: string }>([
     { state: { kind: "noFolder" }, text: /Open a folder/, button: "openFolder" },
     { state: { kind: "untrusted" }, text: /trust this workspace/, button: "trust" },
     { state: { kind: "stopped", message: "Broken." }, text: /^Broken\.$/, button: "restart" },
-    { state: { ...tests, problems: [], projects: [], loading: true }, text: /Looking for tests/ },
-    { state: { ...tests, problems: [], projects: [] }, text: /No NUnit tests/ },
+    { state: { ...tests, loading: true }, text: /Looking for tests/ },
+    { state: tests, text: /No NUnit tests/ },
+    { state: { ...tests, problems: ["x"] }, text: /could not be read/ },
+    { state: { ...tests, problems: ["x"], loading: true }, text: /Looking for tests/ },
   ])("$state.kind explains what to do", ({ state, text, button }) => {
     const notice = noticeOf(state);
     expect(notice?.text).toMatch(text);
@@ -19,6 +21,6 @@ describe("noticeOf", () => {
 
   it("is not needed when there are tests", () => {
     const project = { path: "a", name: "A", classes: [] };
-    expect(noticeOf({ ...tests, problems: [], projects: [project] })).toBeUndefined();
+    expect(noticeOf({ ...tests, projects: [project] })).toBeUndefined();
   });
 });

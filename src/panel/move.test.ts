@@ -27,15 +27,15 @@ describe("move", () => {
     { key: "ArrowDown", from: undefined, to: price },
     { key: "ArrowDown", from: "gone", to: price },
   ])("$key from $from selects $to", ({ key, from, to }) => {
-    expect(move({ rows: open, selected: from, key })).toEqual({ select: to });
+    expect(move({ rows: open, selected: from, key })).toEqual({ kind: "select", key: to });
   });
 
   it.each([
-    { key: "ArrowLeft", collapsed: [], to: { toggle: price } },
-    { key: "ArrowRight", collapsed: [price], to: { toggle: price } },
-    { key: "Enter", collapsed: [], to: { toggle: price } },
+    { key: "ArrowLeft", collapsed: [], to: { kind: "toggle", key: price } },
+    { key: "ArrowRight", collapsed: [price], to: { kind: "toggle", key: price } },
+    { key: "Enter", collapsed: [], to: { kind: "toggle", key: price } },
     { key: "a", collapsed: [], to: undefined },
-  ])("$key on a section with collapsed $collapsed gives $to", ({ key, collapsed, to }) => {
+  ])("$key on a section with collapsed $collapsed gives $to.kind", ({ key, collapsed, to }) => {
     expect(move({ rows: rowsOf([shop], new Set(collapsed)), selected: price, key })).toEqual(to);
   });
 

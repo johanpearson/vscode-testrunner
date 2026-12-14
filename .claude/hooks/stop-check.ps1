@@ -22,12 +22,13 @@ foreach ($command in 'npm run -s typecheck', 'npm run -s lint', 'npm run -s form
   if ($result.Code -ne 0) { $failures += Format-Failure $result }
 }
 
-$ratchet = Invoke-Check 'npx code-ratchet'
-if ($ratchet.Code -eq 1) { $failures += Format-Failure $ratchet }
-if ($ratchet.Code -ge 2) {
-  $warning = "code-ratchet could not run (exit $($ratchet.Code)): " + $ratchet.Output.Trim()
-  @{ systemMessage = $warning } | ConvertTo-Json -Compress
+$warnings = @()
+foreach ($command in 'npx code-ratchet', 'npm run -s quality:cs') {
+  $ratchet = Invoke-Check $command
+  if ($ratchet.Code -eq 1) { $failures += Format-Failure $ratchet }
+  if ($ratchet.Code -ge 2) { $warnings += "$command could not run (exit $($ratchet.Code)): " + $ratchet.Output.Trim() }
 }
+if ($warnings.Count -gt 0) { @{ systemMessage = $warnings -join "`n" } | ConvertTo-Json -Compress }
 
 if ($failures.Count -gt 0) {
   [Console]::Error.WriteLine("Checks failed. Fix them before stopping:" + ($failures -join "`n"))

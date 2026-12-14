@@ -1,8 +1,8 @@
 import type { HelperEvent, TestClass, TestProject } from "../shared/messages.js";
 
-interface Shape {
-  texts: string[];
-  list: string;
+interface Shape<T> {
+  texts: (keyof T & string)[];
+  list: keyof T & string;
   isItem: (item: unknown) => boolean;
 }
 
@@ -39,7 +39,7 @@ function isText(value: unknown): value is string {
   return typeof value === "string";
 }
 
-function hasShape<T>({ texts, list, isItem }: Shape): (value: unknown) => value is T {
+function hasShape<T>({ texts, list, isItem }: Shape<T>): (value: unknown) => value is T {
   return (value): value is T => {
     if (!isRecord(value)) return false;
     const items = value[list];

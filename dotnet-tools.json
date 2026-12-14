@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "code-ratchet": {
+      "version": "0.6.0",
+      "commands": ["code-ratchet"],
+      "rollForward": false
+    }
+  }
+}

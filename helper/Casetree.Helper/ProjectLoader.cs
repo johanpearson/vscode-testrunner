@@ -1,21 +1,29 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.MSBuild;
 
 namespace Casetree.Helper;
 
-internal sealed record LoadedProject(string Path, string Name, Compilation Compilation);
+// A project has one compilation for each target framework.
+internal sealed record LoadedProject(string Path, string Name, IReadOnlyList<Compilation> Compilations);
 
 internal static partial class ProjectLoader
 {
     private static readonly HashSet<string> SkippedFolders =
         new(["bin", "obj", "node_modules"], StringComparer.OrdinalIgnoreCase);
 
-    public static async IAsyncEnumerable<LoadedProject> Load(
-        string folder,
-        Action<string> onProblem,
-        [EnumeratorCancellation] CancellationToken cancel = default)
+    private static readonly StringComparison PathComparison =
+        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+    // Links are skipped because they can lead back to a parent folder.
+    private static readonly EnumerationOptions Readable = new()
+    {
+        IgnoreInaccessible = true,
+        AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint,
+    };
+
+    public static async IAsyncEnumerable<LoadedProject> Load(string folder, Action<string> onProblem)
     {
         using var workspace = MSBuildWorkspace.Create();
         using var failures = workspace.RegisterWorkspaceFailedHandler(failure =>
@@ -28,54 +36,64 @@ internal static partial class ProjectLoader
 
         foreach (var path in ProjectPaths(folder))
         {
-            if (await Compile(workspace, path, onProblem, cancel) is { } compilation)
-            {
-                yield return new LoadedProject(path, Path.GetFileNameWithoutExtension(path), compilation);
-            }
+            var compilations = await Compile(workspace, path, onProblem);
+            yield return new LoadedProject(path, Path.GetFileNameWithoutExtension(path), compilations);
         }
     }
 
-    private static async Task<Compilation?> Compile(
+    private static async Task<IReadOnlyList<Compilation>> Compile(
         MSBuildWorkspace workspace,
         string path,
-        Action<string> onProblem,
-        CancellationToken cancel)
+        Action<string> onProblem)
     {
         try
         {
             // A project that another project refers to is already loaded.
-            var project = workspace.CurrentSolution.Projects.FirstOrDefault(project => project.FilePath == path)
-                ?? await workspace.OpenProjectAsync(path, cancellationToken: cancel);
-            return await project.GetCompilationAsync(cancel);
+            if (!Loaded().Any())
+            {
+                await workspace.OpenProjectAsync(path);
+            }
+
+            var compilations = await Task.WhenAll(Loaded().Select(project => project.GetCompilationAsync()));
+            return [.. compilations.OfType<Compilation>()];
         }
-        catch (Exception error) when (error is not OperationCanceledException)
+        catch (Exception error)
         {
             // One project that cannot be loaded must not hide the tests of the others.
             onProblem($"{path}: {error.Message}");
-            return null;
+            return [];
         }
+
+        IEnumerable<Project> Loaded() => workspace.CurrentSolution.Projects
+            .Where(project => string.Equals(project.FilePath, path, PathComparison));
     }
 
     private static IEnumerable<string> ProjectPaths(string folder)
     {
-        var files = Files(new DirectoryInfo(folder)).ToList();
-        var solutions = files.Where(file => file.Extension is ".sln" or ".slnx").ToList();
+        var root = new DirectoryInfo(folder);
+        var solutions = root.EnumerateFiles().Where(file => file.Extension is ".sln" or ".slnx").ToList();
         return solutions is [var solution]
             ? ProjectsIn(solution)
-            : files.Where(file => file.Extension == ".csproj").Select(file => file.FullName);
+            : Files(root).Where(file => file.Extension == ".csproj").Select(file => file.FullName);
     }
 
-    private static IEnumerable<string> ProjectsIn(FileInfo solution) => ProjectPath()
-        .Matches(File.ReadAllText(solution.FullName))
-        .Select(match => match.Groups[1].Value.Replace('\\', Path.DirectorySeparatorChar))
-        .Select(path => Path.GetFullPath(Path.Combine(solution.DirectoryName!, path)));
+    private static IEnumerable<string> ProjectsIn(FileInfo solution)
+    {
+        var paths = solution.Extension == ".slnx"
+            ? XDocument.Load(solution.FullName).Descendants("Project").Select(project => (string?)project.Attribute("Path"))
+            : QuotedProjectPath().Matches(File.ReadAllText(solution.FullName)).Select(match => match.Groups[1].Value);
+        return paths.OfType<string>()
+            .Where(path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
+            .Select(path => path.Replace('\\', Path.DirectorySeparatorChar))
+            .Select(path => Path.GetFullPath(Path.Combine(solution.DirectoryName!, path)))
+            .Distinct();
+    }
 
-    private static IEnumerable<FileInfo> Files(DirectoryInfo folder) => folder.EnumerateFiles().Concat(
-        folder.EnumerateDirectories()
+    private static IEnumerable<FileInfo> Files(DirectoryInfo folder) => folder.EnumerateFiles("*", Readable).Concat(
+        folder.EnumerateDirectories("*", Readable)
             .Where(child => !SkippedFolders.Contains(child.Name) && !child.Name.StartsWith('.'))
             .SelectMany(Files));
 
-    // Both solution formats write the path in quotes.
     [GeneratedRegex("\"([^\"]+\\.csproj)\"")]
-    private static partial Regex ProjectPath();
+    private static partial Regex QuotedProjectPath();
 }

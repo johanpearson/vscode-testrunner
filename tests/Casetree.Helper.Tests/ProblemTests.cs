@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Casetree.Helper.Tests;
 
 public sealed class ProblemTests
@@ -26,6 +28,23 @@ public sealed class ProblemTests
 
         Assert.Equal(["problem", "project", "loaded"], events.Select(e => e.Kind));
         Assert.Contains("Gone.csproj", events[0].Message!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Exits_with_the_code_for_a_missing_runtime_when_there_is_no_SDK()
+    {
+        using var folder = new TestFolder();
+        var runtime = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory());
+        var root = runtime.Parent!.Parent!.Parent!.FullName;
+        var dotnet = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
+        folder.CopyFrom(root, "host");
+        folder.CopyFrom(root, Path.GetRelativePath(root, runtime.FullName));
+        File.Copy(Path.Combine(root, dotnet), Path.Combine(folder.Path, dotnet));
+
+        var (events, exitCode) = await HelperProcess.Run(Path.Combine(folder.Path, dotnet), """{"kind":"open","folder":"."}""");
+
+        Assert.Empty(events);
+        Assert.Equal(150, exitCode);
     }
 
     [Theory]

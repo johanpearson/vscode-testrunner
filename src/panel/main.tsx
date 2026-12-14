@@ -5,7 +5,7 @@ import "./panel.css";
 
 declare function acquireVsCodeApi(): {
   postMessage(message: PanelMessage): void;
-  getState(): string[] | undefined;
+  getState(): unknown;
   setState(collapsed: string[]): void;
 };
 
@@ -16,11 +16,16 @@ window.addEventListener("message", ({ data }: MessageEvent<PanelState>) => {
     <App
       state={data}
       send={(kind) => vscode.postMessage({ kind })}
-      collapsed={vscode.getState() ?? []}
+      collapsed={savedKeys()}
       saveCollapsed={(keys) => vscode.setState(keys)}
     />,
     document.body,
   );
 });
+
+function savedKeys(): string[] {
+  const saved = vscode.getState();
+  return Array.isArray(saved) ? saved.filter((key) => typeof key === "string") : [];
+}
 
 vscode.postMessage({ kind: "ready" });

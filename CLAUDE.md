@@ -6,31 +6,32 @@ A VS Code extension that finds, runs and debugs tests, for C# and TypeScript/Jav
 
 The product is called Casetree; the spec is issue #2. `docs/architecture.md` says which part owns what and how the parts talk to each other. Keep it up to date. This repo is public: never put names or details from other, private repos in it.
 
-Stack: TypeScript (strict), Node 24, Preact, esbuild, Vitest, ESLint flat config with typescript-eslint, code-ratchet (pinned exact version).
+Stack: TypeScript (strict), Node 24, Preact, esbuild, Vitest, ESLint flat config with typescript-eslint, code-ratchet (pinned exact version, one tool for TypeScript and one for C#).
 
 C# stack: .NET 10 SDK (`global.json`), xUnit v3 for our own tests, package versions in `Directory.Packages.props`. The helper in `helper/` uses Roslyn's `MSBuildWorkspace`.
 
-| Command                          | Use                                      |
-| -------------------------------- | ---------------------------------------- |
-| `npm test`                       | Vitest                                   |
-| `npm run typecheck`              | `tsc --noEmit`                           |
-| `npm run lint`                   | ESLint                                   |
-| `npm run format`                 | Prettier, rewrites files                 |
-| `npm run format:check`           | Prettier, check only                     |
-| `npm run check:cs`               | C# build, format check and tests         |
-| `dotnet format Casetree.slnx`    | Fixes C# formatting                      |
-| `npm run build`                  | Extension, panel and helper into `dist/` |
-| `npm run smoke`                  | Builds, then starts a real VS Code       |
-| `npm run package`                | Builds, then creates the `.vsix`         |
-| `npm run quality`                | code-ratchet against `origin/main`       |
-| `npx code-ratchet --file <path>` | Score a file, repeat `--file` for more   |
-| `npx code-ratchet --list`        | Also list every file below 10            |
+| Command                          | Use                                                      |
+| -------------------------------- | -------------------------------------------------------- |
+| `npm test`                       | Vitest                                                   |
+| `npm run typecheck`              | `tsc --noEmit`                                           |
+| `npm run lint`                   | ESLint                                                   |
+| `npm run format`                 | Prettier, rewrites files                                 |
+| `npm run format:check`           | Prettier, check only                                     |
+| `npm run check:cs`               | C# build, format check and tests                         |
+| `dotnet format Casetree.slnx`    | Fixes C# formatting                                      |
+| `npm run build`                  | Extension, panel and helper into `dist/`                 |
+| `npm run smoke`                  | Builds, then starts a real VS Code                       |
+| `npm run package`                | Builds, then creates the `.vsix`                         |
+| `npm run quality`                | code-ratchet for TypeScript and C# against `origin/main` |
+| `npx code-ratchet --file <path>` | Score a file, repeat `--file` for more                   |
+| `npx code-ratchet --list`        | Also list every file below 10                            |
 
 A Stop hook runs typecheck, lint, format:check, tests, check:cs and code-ratchet before Claude may stop. CI runs the same checks on every PR, and runs the tests and the smoke test on Windows, macOS and Linux.
 
 ## C#
 
-- Warnings are errors, with the built-in analyzers at `latest-recommended`. code-ratchet does not score C#, so keep C# code small and fix findings instead of suppressing them.
+- Warnings are errors, with the built-in analyzers at `latest-recommended`. Fix findings instead of suppressing them.
+- code-ratchet scores C# with its own .NET tool, pinned in `dotnet-tools.json`. Run `dotnet tool restore` once, then `dotnet code-ratchet` with the same options as the npm tool. Keep both on the same version.
 - `samples/` holds tests that C# runners often get wrong. Some fail or are skipped on purpose, so never run `dotnet test` on `Casetree.slnx` or `samples/Samples.slnx` as a check. Use `npm run check:cs`.
 - `samples/expected-tests.json` records the name, outcome and source line of every sample test. Update it in the same change as the samples. See `samples/README.md`.
 - Use the `xunit.v3.mtp-off` package, not `xunit.v3`. The latter needs Microsoft.Testing.Platform, which the .NET 10 SDK does not run through VSTest.
@@ -59,11 +60,11 @@ ponytail is always on at level full in this repo.
 
 ## Triggers
 
-- After the green step of each TDD cycle: run `npx code-ratchet` with one `--file` per changed file and refactor until clean.
+- After the green step of each TDD cycle: run `npx code-ratchet` (TypeScript) or `dotnet code-ratchet` (C#) with one `--file` per changed file and refactor until clean.
 - New idea or feature: suggest `/grill-me`, then `/to-spec` and `/to-tickets`.
 - Code that crosses module boundaries or adds public types: `/architect` first.
 - Changed an exported signature or touched 3 or more files: `/blast-radius` before the PR.
-- Before `/spec-review`: `npx code-ratchet --list` must show no regressions.
+- Before `/spec-review`: `npx code-ratchet --list` and `dotnet code-ratchet --list` must show no regressions.
 - Before opening a PR: `/spec-review`. Our `spec-review` is the two-axis standards and spec review. It is not the built-in `/code-review`.
 - Session getting long: `/handoff`.
 

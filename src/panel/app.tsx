@@ -1,14 +1,12 @@
 import type { PanelState } from "../shared/messages.js";
-import { TestList } from "./list.js";
+import { type ListProps, TestList } from "./list.js";
 import { Message, type Send } from "./message.js";
 import { noticeOf } from "./notice.js";
 import { Problems } from "./problems.js";
 
-interface AppProps {
+interface AppProps extends Omit<ListProps, "projects"> {
   state: PanelState;
   send: Send;
-  collapsed: string[];
-  saveCollapsed: (keys: string[]) => void;
 }
 
 export function App({ state, send, ...list }: AppProps) {

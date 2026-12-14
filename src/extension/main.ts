@@ -79,6 +79,10 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       case "openFolder":
         void vscode.commands.executeCommand("workbench.action.files.openFolder");
         return;
+      default: {
+        const _exhaustive: never = message.kind;
+        return _exhaustive;
+      }
     }
   }
 

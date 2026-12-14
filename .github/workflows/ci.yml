@@ -26,6 +26,8 @@ jobs:
       - run: npm test
       - run: npm run check:cs
       - run: npx code-ratchet --format github
+      - run: dotnet tool restore
+      - run: dotnet code-ratchet --format github
 
   extension:
     strategy:

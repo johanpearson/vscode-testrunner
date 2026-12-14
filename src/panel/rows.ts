@@ -35,7 +35,6 @@ function sectionRows({ project, testClass, shared, collapsed }: SectionOptions):
   return open ? [section, ...methods] : [section];
 }
 
-// The leading namespace parts that all classes in a project have in common.
 function sharedNamespace(classes: TestClass[]): string[] {
   const [first = [], ...others] = classes.map((testClass) => partsOf(testClass.namespace));
   const end = first.findIndex((part, index) => others.some((other) => other[index] !== part));

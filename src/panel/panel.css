@@ -56,6 +56,8 @@ svg {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  /* Keeps a selected method out from under the sticky header of its section. */
+  scroll-padding-top: 46px;
   outline: none;
 }
 .row {
@@ -107,7 +109,7 @@ svg {
   flex: 1;
   font-weight: 600;
 }
-.section:first-child {
+.list > :first-child > .section {
   border-top-color: transparent;
 }
 .row[aria-expanded="true"] .chevron {

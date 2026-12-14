@@ -107,7 +107,10 @@ export type Row =
 export function rowsOf(projects: TestProject[], collapsed: ReadonlySet<string>): Row[];
 
 // panel/move.ts
-export type Action = { select: string } | { toggle: string };
+export interface Action {
+  kind: "select" | "toggle";
+  key: string;
+}
 export function move(press: { rows: Row[]; selected: string | undefined; key: string }): Action | undefined;
 ```
 
@@ -121,26 +124,26 @@ A row's `key` is made from the project path, the class and the method. It never 
 helper/Casetree.Helper/
 ├── Program.cs        # reads commands, writes events
 ├── Messages.cs       # records that mirror messages.ts
-├── ProjectLoader.cs  # folder -> one Roslyn Compilation per project
-└── TestReader.cs     # Compilation -> TestClass[]
+├── ProjectLoader.cs  # folder -> Roslyn Compilations per project
+└── TestReader.cs     # Compilations -> TestClass[]
 tests/Casetree.Helper.Tests/
 ```
 
 ```csharp
 internal static class ProjectLoader
 {
-    public static IAsyncEnumerable<LoadedProject> Load(string folder, Action<string> onProblem, CancellationToken cancel);
+    public static IAsyncEnumerable<LoadedProject> Load(string folder, Action<string> onProblem);
 }
 
-internal sealed record LoadedProject(string Path, string Name, Compilation Compilation);
+internal sealed record LoadedProject(string Path, string Name, IReadOnlyList<Compilation> Compilations);
 
 internal static class TestReader
 {
-    public static IReadOnlyList<TestClass> Read(Compilation compilation);
+    public static IReadOnlyList<TestClass> Read(IReadOnlyList<Compilation> compilations);
 }
 ```
 
-`TestReader` is the only code that decides what a test is. It takes a `Compilation`, so it does not care where the files came from. When a reference is missing, it recognizes attributes by name.
+`TestReader` is the only code that decides what a test is. It takes one `Compilation` for each target framework and lists a test once. It does not care where the files came from. When a reference is missing, it recognizes attributes by name.
 
 `ProjectLoader` uses `MSBuildWorkspace`, Roslyn's own project loader. It loads projects one at a time, and each project is shown when it is ready. Projects without tests are not shown.
 
@@ -157,7 +160,7 @@ The helper is published once, without a platform-specific executable, and starte
 | How long does parsing without projects take? | 41 ms for the same 200 files                                         |
 | How large is the helper?                     | 19 MB, 7 MB zipped                                                   |
 
-The last speed row is the way out if large solutions feel slow. `TestReader` can read files that were parsed without a project, and the loader can correct the list afterwards. #23 decides if that is needed.
+If large solutions load too slowly, `TestReader` can first read files that were parsed without a project, and the loader can correct the list afterwards. #23 decides if that is needed.
 
 ## The shape we did not choose
 
@@ -168,5 +171,7 @@ It was rejected because one file is not enough to know its tests. Inherited test
 ## Limits
 
 - The helper needs the .NET 10 SDK or later, because Roslyn's project loader has no version for older runtimes. Test projects can still target .NET 8.
-- If a folder has exactly one solution file, its projects are loaded. Otherwise every C# project in the folder is loaded, until #21 adds the solution picker.
+- If the opened folder itself has exactly one solution file, its projects are loaded. Otherwise every C# project in the folder is loaded, until #21 adds the solution picker.
+- Before a restore, tests that only have NUnit's `[Theory]` are not found, because xUnit has an attribute with the same name.
+- The panel creates an element for every row. #23 measures if it has to draw only the visible ones.
 - CI must keep one job named `check`, because the repo ruleset requires it. The jobs for the three operating systems run beside it, and `check` waits for them.
