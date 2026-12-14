@@ -1,0 +1,172 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  font: var(--vscode-font-size) / 1.4 var(--vscode-font-family);
+  color: var(--vscode-foreground);
+}
+svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.progress {
+  flex: none;
+  height: 2px;
+  overflow: hidden;
+}
+.progress.loading::before {
+  content: "";
+  display: block;
+  width: 30%;
+  height: 100%;
+  background: var(--vscode-progressBar-background);
+  animation: slide 1.5s linear infinite;
+}
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress.loading::before {
+    width: 100%;
+    animation: none;
+  }
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  /* Keeps a selected method out from under the sticky header of its section. */
+  scroll-padding-top: 46px;
+  outline: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px 0 26px;
+  white-space: nowrap;
+  cursor: default;
+}
+.row:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+.row[aria-selected="true"] {
+  background: var(--vscode-list-inactiveSelectionBackground);
+  outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
+}
+.list:focus .row[aria-selected="true"] {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+  outline-color: var(--vscode-contrastActiveBorder, var(--vscode-focusBorder));
+}
+.list:focus:not([aria-activedescendant]) {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status {
+  color: var(--vscode-testing-iconUnset);
+}
+
+.section {
+  position: sticky;
+  top: 0;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  height: 46px;
+  padding: 5px 12px 4px 6px;
+  align-content: center;
+  background: var(--vscode-sideBar-background);
+  border-top: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border, transparent));
+}
+.section .name {
+  flex: 1;
+  font-weight: 600;
+}
+.list > :first-child > .section {
+  border-top-color: transparent;
+}
+.row[aria-expanded="true"] .chevron {
+  transform: rotate(90deg);
+}
+.count,
+.location {
+  color: var(--vscode-descriptionForeground);
+}
+.row[aria-selected="true"] :is(.count, .location) {
+  color: inherit;
+}
+.location {
+  flex-basis: 100%;
+  padding-left: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.92em;
+}
+
+.notice {
+  margin: 0;
+  padding: 12px 16px;
+}
+.notice p {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+button {
+  width: 100%;
+  padding: 6px 12px;
+  font: inherit;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 4px;
+  cursor: pointer;
+}
+button:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+:is(button, summary):focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+.problems {
+  flex: none;
+  max-height: 40%;
+  overflow: auto;
+  padding: 8px 12px;
+  background: var(--vscode-inputValidation-warningBackground);
+  border: 1px solid var(--vscode-inputValidation-warningBorder);
+}
+.problems summary {
+  cursor: pointer;
+}
+.problems p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}

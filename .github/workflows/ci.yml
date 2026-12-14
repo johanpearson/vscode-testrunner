@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 jobs:
-  check:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -26,3 +26,38 @@ jobs:
       - run: npm test
       - run: npm run check:cs
       - run: npx code-ratchet --format github
+      - run: dotnet tool restore
+      - run: dotnet code-ratchet --format github
+
+  extension:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: npm ci
+      - run: npm test
+      - run: dotnet restore samples/Samples.slnx
+      - run: dotnet test tests/Casetree.Helper.Tests
+      - run: npm run smoke
+        if: runner.os != 'Linux'
+      - run: xvfb-run -a npm run smoke
+        if: runner.os == 'Linux'
+      - run: npm run package
+
+  # The repo ruleset requires one job with this name.
+  check:
+    needs: [quality, extension]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.quality.result }} ${{ needs.extension.result }}" = "success success"
