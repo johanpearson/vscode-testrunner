@@ -168,6 +168,126 @@ The other design kept the test list in the extension host. The helper would read
 
 It was rejected because one file is not enough to know its tests. Inherited tests, constants and custom attributes need the whole project. The host would have to repeat rules that Roslyn already knows, and two parts would share ownership of the test list.
 
+## Running tests (#7)
+
+Not built yet. The sections above describe the code as it is today, and they are updated when this is built.
+
+### Who owns what during a run
+
+| State                                         | Owner          | Others                                                |
+| --------------------------------------------- | -------------- | ----------------------------------------------------- |
+| The queue, the last run and the latest result | Extension host | The panel gets them in `PanelState`                   |
+| The build, VSTest and their processes         | Helper         | The host only sends `run` and `stop`                  |
+| Which engine case belongs to which method     | Helper         | The host never sees an engine name or ID              |
+| When a method is finished, and its status     | Helper         | Only the helper knows how many cases it has in total  |
+| What a Run button covers                      | Panel          | It sends a key prefix, and the host selects the tests |
+
+### Messages
+
+```ts
+export type HelperCommand =
+  | { kind: "open"; folder: string }
+  | { kind: "run"; projects: TestProject[] } // the part of the tree to run
+  | { kind: "stop" };
+
+// Added to HelperEvent. Every run ends with exactly one "finished", also when it is stopped or fails.
+  | { kind: "phase"; phase: "building" | "testing" }
+  | { kind: "buildFailed"; errors: string[] }
+  | { kind: "result"; project: string; className: string; method: string; status: TestStatus; duration: number }
+  | { kind: "finished" };
+
+export type TestStatus = "running" | "passed" | "failed" | "skipped";
+
+// Added to PanelState "tests". The keys are method keys.
+  results: Record<string, { status: "passed" | "failed" | "skipped"; duration: number }>;
+  pending: Record<string, "queued" | "running">;
+  run?: { phase: "building" | "testing"; failed: boolean };
+  buildErrors: string[];
+
+export type PanelMessage =
+  | { kind: "ready" | "restart" | "trust" | "openFolder" | "rerunFailed" | "repeatLast" | "stop" }
+  | { kind: "run"; prefix: string };
+```
+
+Every key ends with `|`, so one `startsWith` selects any part of the tree:
+
+| Part      | Prefix                    |
+| --------- | ------------------------- |
+| Solution  | (empty)                   |
+| Project   | `path\|`                  |
+| Namespace | `path\|Shop.`             |
+| Class     | `path\|Shop.Cart\|`       |
+| Method    | `path\|Shop.Cart\|Adds\|` |
+
+### Modules
+
+```ts
+// shared/keys.ts: the only code that builds a key. The panel and the host both use it.
+export function classKey(project: string, testClass: TestClass): string;
+
+// extension/session.ts: replaces state.ts. One pure function decides everything about runs.
+export interface Session {
+  state: PanelState;
+  queue: TestProject[][]; // the first one is running
+  last?: TestProject[];
+}
+export type Input = HelperEvent | RunRequest; // RunRequest is the part of PanelMessage about runs
+export function step(session: Session, input: Input): { session: Session; send?: HelperCommand };
+```
+
+```csharp
+// Builder.cs: one "dotnet build" for all selected projects.
+internal sealed record BuildResult(IReadOnlySet<string> Assemblies, IReadOnlyList<string> Errors);
+public static Task<BuildResult> Build(string folder, IReadOnlyList<string> projects, CancellationToken stop);
+
+// TestRun.cs: the only code that uses VSTest. Discovers, selects, runs and reports.
+public static Task Run(string vstest, IReadOnlyList<ProjectRun> projects, Action<Event> write, CancellationToken stop);
+internal sealed record ProjectRun(TestProject Tests, IReadOnlyList<string> Assemblies);
+
+// MethodMatcher.cs: engine properties -> class and method. Plain strings, no VSTest types.
+```
+
+`LoadedProject` also gets the output path of each target framework, which Roslyn already knows. `Program.cs` reads commands while a build or run is active, so that `stop` gets through. When its input ends, it stops the active work and exits.
+
+### Rules
+
+- The host sends the next run when the helper reports `loaded` or `finished`. The helper therefore never has two jobs.
+- Stop ends the current run and clears the queue. A test that did not finish keeps its previous result.
+- All selected projects are built together. Projects that fail to build are reported in the banner, and the others still run.
+- A method is failed as soon as one case fails. It is passed or skipped when all its cases have finished, in every target framework. It is skipped only if every case was. Its duration is the sum of its cases.
+- The class comes from `NUnit.FixtureName` without arguments. If that is not a known class, it comes from `NUnit.ClassName`. Generic classes are compared by name and number of type parameters, because the source says `Box<T>` and the engine says `Box<Int32>`.
+- A selected method that the engine does not list is named in the problems. It is never silently left out.
+- The host sends the state to the panel at most every 100 ms. This replaces the `shortcut:` about splitting it.
+
+### Measurements
+
+Measured on Windows with VSTest 18.13, NUnit 5.0 and the .NET 10 SDK.
+
+| Question                                                 | Result                                                                     |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Can one VSTest request run several projects in parallel? | Yes, with `MaxCpuCount`, also with .NET 8 and .NET 10 mixed. 16 s became 6 |
+| Does `CancelTestRun` stop an endless loop?               | No. It was still running after 15 s                                        |
+| Does `EndSession` stop one?                              | Yes. All test processes were gone within 0.5 s                             |
+| Do test processes survive if the helper is killed?       | No                                                                         |
+| Does a crash in one project stop the others?             | No. But results it had not sent yet are lost                               |
+| How often do results arrive?                             | About every 1.5 s, or sooner when there are many                           |
+| How long does discovery before a run take?               | 1 to 2 s                                                                   |
+| How long does building 6 unchanged projects take?        | 2 s together, 11 s one after another                                       |
+| Is `NUnit.FixtureName` always the class name?            | No. `[TestFixture(TestName = "x")]` replaces it                            |
+| How large is the state with 10,000 tests?                | 2.4 MB. Writing and reading it as JSON takes about 15 ms                   |
+
+### The shape we did not choose
+
+The other design made the host run the show. It would start `dotnet build`, ask the helper for engine cases, pick the matching ones and send their IDs back.
+
+It was rejected because the host would have to know about engine IDs, which are not unique, and about output paths and target frameworks. Two parts would also start and stop processes.
+
+### Limits
+
+- A single case cannot be run until cases have rows (#10).
+- A renamed fixture that inherits its test methods cannot be matched, because NUnit reports only the new name and the base class.
+- The build uses the default configuration, and at most four projects run at once, until #21 adds settings.
+
 ## Limits
 
 - The helper needs the .NET 10 SDK or later, because Roslyn's project loader has no version for older runtimes. Test projects can still target .NET 8.

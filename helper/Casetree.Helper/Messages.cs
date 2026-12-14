@@ -7,14 +7,25 @@ namespace Casetree.Helper;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(OpenCommand), "open")]
+[JsonDerivedType(typeof(RunCommand), "run")]
+[JsonDerivedType(typeof(StopCommand), "stop")]
 internal abstract record Command;
 
 internal sealed record OpenCommand(string Folder) : Command;
+
+// The projects have only the classes and methods to run.
+internal sealed record RunCommand(IReadOnlyList<TestProject> Projects) : Command;
+
+internal sealed record StopCommand : Command;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(ProjectEvent), "project")]
 [JsonDerivedType(typeof(LoadedEvent), "loaded")]
 [JsonDerivedType(typeof(ProblemEvent), "problem")]
+[JsonDerivedType(typeof(PhaseEvent), "phase")]
+[JsonDerivedType(typeof(ResultEvent), "result")]
+[JsonDerivedType(typeof(RunProblemEvent), "runProblem")]
+[JsonDerivedType(typeof(FinishedEvent), "finished")]
 internal abstract record Event;
 
 internal sealed record ProjectEvent(TestProject Project) : Event;
@@ -23,9 +34,36 @@ internal sealed record LoadedEvent : Event;
 
 internal sealed record ProblemEvent(string Message) : Event;
 
+internal sealed record PhaseEvent(RunPhase Phase) : Event;
+
+// The duration is in milliseconds.
+internal sealed record ResultEvent(string Path, string ClassName, string Method, TestStatus Status, double Duration) : Event;
+
+internal sealed record RunProblemEvent(string Message) : Event;
+
+internal sealed record FinishedEvent : Event;
+
+internal enum RunPhase
+{
+    Building,
+    Testing,
+}
+
+internal enum TestStatus
+{
+    Running,
+    Passed,
+    Failed,
+    Skipped,
+}
+
 internal sealed record TestProject(string Path, string Name, IReadOnlyList<TestClass> Classes);
 
-internal sealed record TestClass(string Namespace, string Name, IReadOnlyList<string> Methods);
+internal sealed record TestClass(string Namespace, string Name, IReadOnlyList<string> Methods)
+{
+    [JsonIgnore]
+    public string FullName => Namespace.Length == 0 ? Name : $"{Namespace}.{Name}";
+}
 
 internal static class Json
 {
@@ -34,5 +72,6 @@ internal static class Json
         AllowOutOfOrderMetadataProperties = true,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 }

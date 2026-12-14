@@ -22,6 +22,20 @@ internal sealed class TestFolder : IDisposable
         Write($"{name}/{file}.cs", code);
     }
 
+    /// <summary>A project that can be built and run, not only read.</summary>
+    public void AddRunnableProject(string name, string code, string framework = "net10.0", string adapter = "6.4.0") => AddProject(
+        name,
+        $"using System; using NUnit.Framework;\n{code}",
+        framework,
+        $"""<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" /><PackageReference Include="NUnit3TestAdapter" Version="{adapter}" />""");
+
+    /// <summary>Runs every test in the folder.</summary>
+    public async Task<List<HelperEvent>> Run()
+    {
+        using var helper = HelperProcess.Start();
+        return await helper.Run((await helper.Load(Path)).Projects());
+    }
+
     public void Write(string file, string text)
     {
         var path = System.IO.Path.Combine(Path, file);
@@ -66,7 +80,7 @@ internal sealed class TestFolder : IDisposable
                 folder.Delete(recursive: true);
                 return;
             }
-            catch (UnauthorizedAccessException) when (attempt < 10)
+            catch (Exception error) when ((error is IOException or UnauthorizedAccessException) && attempt < 10)
             {
                 Thread.Sleep(200);
             }
