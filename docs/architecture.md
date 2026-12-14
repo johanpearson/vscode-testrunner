@@ -8,7 +8,7 @@ flowchart LR
     H -- "events, one JSON object per line" --> E[Extension host, TypeScript]
     E -- "commands, one JSON object per line" --> H
     E -- "PanelState" --> P[Panel, webview]
-    P -- "ready, restart" --> E
+    P -- "PanelMessage" --> E
 ```
 
 ## Who owns what
@@ -27,7 +27,10 @@ VS Code destroys a hidden webview. The panel therefore sends `ready` when it sta
 These types are the contract between the parts. They live in `src/shared/messages.ts`. The C# records in the helper mirror them.
 
 ```ts
-export type HelperCommand = { kind: "open"; folder: string };
+export interface HelperCommand {
+  kind: "open";
+  folder: string;
+}
 
 export type HelperEvent =
   | { kind: "project"; project: TestProject } // replaces the project with the same path
@@ -52,10 +55,10 @@ export type PanelState =
   | { kind: "stopped"; message: string }
   | { kind: "tests"; loading: boolean; problems: string[]; projects: TestProject[] };
 
-export type PanelMessage = { kind: "ready" } | { kind: "restart" };
+export type PanelMessage = { kind: "ready" | "restart" | "trust" | "openFolder" };
 ```
 
-The host checks every line from the helper by hand in `parseHelperEvent`. The helper does the same for commands. The panel and the host come from the same build, so the host only checks `PanelMessage`.
+The host checks every line from the helper by hand in `parseHelperEvent`. The helper does the same for commands. The panel and the host come from the same build, so their messages are not checked.
 
 `shortcut: the whole PanelState is sent on every change, split it when live results make it slow (#7)`
 
@@ -66,11 +69,17 @@ src/
 ├── shared/messages.ts      # the types above
 ├── extension/
 │   ├── main.ts             # activate, webview, trust; the only import of vscode
+│   ├── page.ts             # the HTML page and its content security policy
 │   ├── helper.ts           # starts the process, splits lines, explains why it stopped
-│   └── state.ts            # parseHelperEvent, applyEvent
+│   ├── events.ts           # parseHelperEvent
+│   └── state.ts            # applyEvent
 └── panel/
-    ├── main.tsx            # Preact components
-    └── rows.ts             # rowsOf, move
+    ├── main.tsx            # talks to VS Code, renders App
+    ├── *.tsx               # Preact components
+    ├── notice.ts           # noticeOf, what to say when there is nothing to list
+    ├── rows.ts             # rowsOf
+    └── move.ts             # move, what a key does
+smoke/                      # starts a real VS Code on the sample solution
 ```
 
 ```ts
@@ -80,21 +89,26 @@ export interface Helper {
   dispose(): void;
 }
 export function startHelper(options: {
-  path: string;
+  command: [string, ...string[]]; // tests run a Node script in place of the helper
   onEvent: (event: HelperEvent) => void;
   onStopped: (message: string) => void;
 }): Helper;
 
-// extension/state.ts
+// extension/events.ts
 export function parseHelperEvent(line: string): HelperEvent;
+
+// extension/state.ts
 export function applyEvent(state: PanelState, event: HelperEvent): PanelState;
 
 // panel/rows.ts
 export type Row =
   | { kind: "section"; key: string; title: string; location: string; count: number; open: boolean }
-  | { kind: "method"; key: string; name: string };
+  | { kind: "method"; key: string; name: string; section: string };
 export function rowsOf(projects: TestProject[], collapsed: ReadonlySet<string>): Row[];
-export function move(rows: Row[], selected: string | undefined, key: string): string | undefined;
+
+// panel/move.ts
+export type Action = { select: string } | { toggle: string };
+export function move(press: { rows: Row[]; selected: string | undefined; key: string }): Action | undefined;
 ```
 
 A section is a class. Its `location` is the dimmed second line, the project and the namespace. The part of the namespace that all classes in the project share is left out.

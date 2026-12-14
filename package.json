@@ -1,9 +1,48 @@
 {
-  "name": "vscode-testrunner",
-  "version": "0.0.0",
+  "name": "casetree",
+  "displayName": "Casetree",
+  "description": "Finds, runs and debugs C# tests.",
+  "publisher": "johanpearson",
+  "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "type": "module",
+  "main": "./dist/extension.cjs",
+  "files": [
+    "LICENSE",
+    "dist",
+    "media"
+  ],
+  "categories": [
+    "Testing"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Casetree does not read, build or run tests until you trust the workspace."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "casetree",
+          "title": "Casetree",
+          "icon": "media/casetree.svg"
+        }
+      ]
+    },
+    "views": {
+      "casetree": [
+        {
+          "type": "webview",
+          "id": "casetree.panel",
+          "name": "Tests"
+        }
+      ]
+    }
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -11,20 +50,31 @@
     "quality": "code-ratchet",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:cs": "dotnet build Casetree.slnx && dotnet format Casetree.slnx --verify-no-changes --no-restore && dotnet test tests/Samples.Tests --no-build && dotnet test tests/Casetree.Helper.Tests --no-build"
+    "check:cs": "dotnet build Casetree.slnx && dotnet format Casetree.slnx --verify-no-changes --no-restore && dotnet test tests/Samples.Tests --no-build && dotnet test tests/Casetree.Helper.Tests --no-build",
+    "build": "npm run build:extension && npm run build:panel && npm run build:helper",
+    "build:extension": "esbuild src/extension/main.ts --bundle --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.cjs",
+    "build:panel": "esbuild src/panel/main.tsx --bundle --target=es2022 --format=iife --jsx=automatic --jsx-import-source=preact --minify --outfile=dist/panel.js",
+    "build:helper": "dotnet publish helper/Casetree.Helper --configuration Release --output dist/helper",
+    "package": "npm run build && vsce package --no-dependencies",
+    "smoke": "npm run build && node smoke/run.mjs"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/johanpearson/vscode-testrunner.git"
   },
   "engines": {
-    "node": ">=24"
+    "vscode": "^1.100.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.0.0",
+    "@types/vscode": "1.100.0",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
     "code-ratchet": "0.5.0",
+    "esbuild": "0.28.2",
     "eslint": "^10.17.0",
+    "preact": "11.3.0",
     "prettier": "3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",

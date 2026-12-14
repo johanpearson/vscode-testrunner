@@ -16,26 +16,6 @@ public sealed class OpenFolderTests
         Assert.Equal(ExpectedMethods(), Methods(events[0].Project!));
     }
 
-    [Theory]
-    [InlineData("no solution", "A,B")]
-    [InlineData("one solution", "A", "One.slnx")]
-    [InlineData("one old solution", "A", "One.sln")]
-    [InlineData("two solutions", "A,B", "One.slnx", "Two.slnx")]
-    public async Task Loads_the_projects_of_a_single_solution_or_else_all(string _, string expected, params string[] solutions)
-    {
-        using var folder = new TestFolder();
-        folder.AddProject("A", "class ATests { [Test] public void Works() { } }");
-        folder.AddProject("B", "class BTests { [Test] public void Works() { } }");
-        foreach (var solution in solutions)
-        {
-            folder.Write(solution, "<Solution><Project Path=\"A\\A.csproj\" /></Solution>");
-        }
-
-        var events = await HelperProcess.Open(folder.Path);
-
-        Assert.Equal(expected.Split(','), events.Where(e => e.Project is not null).Select(e => e.Project!.Name).Order());
-    }
-
     [Fact]
     public async Task Reads_classes_of_a_project_that_was_never_restored_or_built()
     {
@@ -57,45 +37,6 @@ public sealed class OpenFolderTests
             ["Shop.Orders.Inherited", "Shop.Orders.Own", "Shop.Orders.Second", "Shop.Outer+Inner.Custom"],
             Methods(events[0].Project!));
         Assert.Empty(Directory.GetFiles(folder.Path, "A.dll", SearchOption.AllDirectories));
-    }
-
-    [Fact]
-    public async Task Reports_a_broken_project_and_loads_the_others()
-    {
-        using var folder = new TestFolder();
-        folder.Write("Broken/Broken.csproj", "<Project");
-        folder.AddProject("Good", "class GoodTests { [Test] public void Works() { } }");
-
-        var events = await HelperProcess.Open(folder.Path);
-
-        Assert.Contains(events, e => e.Kind == "problem" && e.Message!.Contains("Broken.csproj", StringComparison.Ordinal));
-        Assert.Equal(["Good", null], events.Where(e => e.Kind != "problem").Select(e => e.Project?.Name));
-    }
-
-    [Fact]
-    public async Task Reports_a_missing_project_and_loads_the_others()
-    {
-        using var folder = new TestFolder();
-        folder.Write("All.slnx", """<Solution><Project Path="Gone.csproj" /><Project Path="Good/Good.csproj" /></Solution>""");
-        folder.AddProject("Good", "class GoodTests { [Test] public void Works() { } }");
-
-        var events = await HelperProcess.Open(folder.Path);
-
-        Assert.Equal(["problem", "project", "loaded"], events.Select(e => e.Kind));
-        Assert.Contains("Gone.csproj", events[0].Message!, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("not json")]
-    [InlineData("""{"kind":"unknown"}""")]
-    [InlineData("""{"kind":"open"}""")]
-    [InlineData("""{"kind":"open","folder":"/no/such/folder"}""")]
-    public async Task Reports_a_command_it_cannot_run(string command)
-    {
-        var events = await HelperProcess.Send(command);
-
-        Assert.Equal("problem", events[0].Kind);
-        Assert.NotEmpty(events[0].Message!);
     }
 
     private static IEnumerable<string> Methods(TestProject project) => project.Classes

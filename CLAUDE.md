@@ -4,26 +4,29 @@
 
 A VS Code extension that finds, runs and debugs tests, for C# and TypeScript/JavaScript. Python and Java are out of scope for now.
 
-There is no extension code yet, only the repo tooling and the C# sample solution. The product is called Casetree; the spec is issue #2. This repo is public: never put names or details from other, private repos in it.
+The product is called Casetree; the spec is issue #2. `docs/architecture.md` says which part owns what and how the parts talk to each other. Keep it up to date. This repo is public: never put names or details from other, private repos in it.
 
-Stack: TypeScript (strict), Node 24, Vitest, ESLint flat config with typescript-eslint, code-ratchet (pinned exact version).
+Stack: TypeScript (strict), Node 24, Preact, esbuild, Vitest, ESLint flat config with typescript-eslint, code-ratchet (pinned exact version).
 
-C# stack: .NET 10 SDK (`global.json`), xUnit v3 for our own tests, package versions in `Directory.Packages.props`. The C# helper from the spec is not built yet.
+C# stack: .NET 10 SDK (`global.json`), xUnit v3 for our own tests, package versions in `Directory.Packages.props`. The helper in `helper/` uses Roslyn's `MSBuildWorkspace`.
 
-| Command                           | Use                                |
-| --------------------------------- | ---------------------------------- |
-| `npm test`                        | Vitest                             |
-| `npm run typecheck`               | `tsc --noEmit`                     |
-| `npm run lint`                    | ESLint                             |
-| `npm run format`                  | Prettier, rewrites files           |
-| `npm run format:check`            | Prettier, check only               |
-| `npm run check:cs`                | C# build, format check and tests   |
-| `dotnet format Casetree.slnx`     | Fixes C# formatting                |
-| `npm run quality`                 | code-ratchet against `origin/main` |
-| `npx code-ratchet --file <paths>` | Score specific files               |
-| `npx code-ratchet --list`         | Also list every file below 10      |
+| Command                          | Use                                      |
+| -------------------------------- | ---------------------------------------- |
+| `npm test`                       | Vitest                                   |
+| `npm run typecheck`              | `tsc --noEmit`                           |
+| `npm run lint`                   | ESLint                                   |
+| `npm run format`                 | Prettier, rewrites files                 |
+| `npm run format:check`           | Prettier, check only                     |
+| `npm run check:cs`               | C# build, format check and tests         |
+| `dotnet format Casetree.slnx`    | Fixes C# formatting                      |
+| `npm run build`                  | Extension, panel and helper into `dist/` |
+| `npm run smoke`                  | Builds, then starts a real VS Code       |
+| `npm run package`                | Builds, then creates the `.vsix`         |
+| `npm run quality`                | code-ratchet against `origin/main`       |
+| `npx code-ratchet --file <path>` | Score a file, repeat `--file` for more   |
+| `npx code-ratchet --list`        | Also list every file below 10            |
 
-A Stop hook runs typecheck, lint, format:check, tests, check:cs and code-ratchet before Claude may stop. CI runs the same checks on every PR.
+A Stop hook runs typecheck, lint, format:check, tests, check:cs and code-ratchet before Claude may stop. CI runs the same checks on every PR, and runs the tests and the smoke test on Windows, macOS and Linux.
 
 ## C#
 
@@ -56,7 +59,7 @@ ponytail is always on at level full in this repo.
 
 ## Triggers
 
-- After the green step of each TDD cycle: run `npx code-ratchet --file <changed files>` and refactor until clean.
+- After the green step of each TDD cycle: run `npx code-ratchet` with one `--file` per changed file and refactor until clean.
 - New idea or feature: suggest `/grill-me`, then `/to-spec` and `/to-tickets`.
 - Code that crosses module boundaries or adds public types: `/architect` first.
 - Changed an exported signature or touched 3 or more files: `/blast-radius` before the PR.

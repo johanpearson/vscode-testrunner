@@ -1,0 +1,57 @@
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import type { HelperCommand, HelperEvent } from "../shared/messages.js";
+import { parseHelperEvent } from "./events.js";
+
+export interface Helper {
+  send(command: HelperCommand): void;
+  dispose(): void;
+}
+
+interface HelperOptions {
+  command: [string, ...string[]];
+  onEvent: (event: HelperEvent) => void;
+  onStopped: (message: string) => void;
+}
+
+const missingSdk = "Casetree needs the .NET 10 SDK or later. Install it from https://dot.net and restart VS Code.";
+
+// The dotnet command exits with one of these when the .NET version the helper needs is not installed.
+const missingRuntimeCodes = [150, 0x80008096];
+
+export function startHelper({ command: [file, ...args], onEvent, onStopped }: HelperOptions): Helper {
+  const child = spawn(file, args, { windowsHide: true });
+  let disposed = false;
+  let lastError = "";
+
+  const stopped = (message: string) => {
+    if (!disposed) onStopped(message);
+    disposed = true;
+  };
+
+  createInterface(child.stdout).on("line", (line) => {
+    if (!disposed) onEvent(parseHelperEvent(line));
+  });
+  createInterface(child.stderr).on("line", (line) => {
+    lastError = line || lastError;
+  });
+  // Writing to a helper that just stopped fails. The close event already reports that.
+  child.stdin.on("error", () => undefined);
+  child.on("error", () => stopped(missingSdk));
+  child.on("close", (code) => stopped(explain(code, lastError)));
+
+  return {
+    send: (command) => {
+      if (!disposed) child.stdin.write(`${JSON.stringify(command)}\n`);
+    },
+    dispose: () => {
+      disposed = true;
+      child.kill();
+    },
+  };
+}
+
+function explain(code: number | null, lastError: string): string {
+  if (code !== null && missingRuntimeCodes.includes(code)) return missingSdk;
+  return `The Casetree helper stopped (exit code ${code}). ${lastError}`.trim();
+}
