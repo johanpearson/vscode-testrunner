@@ -11,3 +11,11 @@ max_line_length = 120
 
 [*.md]
 trim_trailing_whitespace = false
+
+[*.cs]
+indent_size = 4
+csharp_style_namespace_declarations = file_scoped:warning
+
+# Test names use underscores.
+[{samples,tests}/**.cs]
+dotnet_diagnostic.CA1707.severity = none

@@ -1,0 +1,758 @@
+[
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Adds_prices",
+    "name": "Adds_prices(1,2,3)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 26
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Adds_prices",
+    "name": "Adds_prices(2,2,5)",
+    "outcome": "Failed",
+    "file": "PriceTests.cs",
+    "line": 27
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Adds_prices",
+    "name": "Adds_prices(-1,1,0)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 28
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Counts_characters",
+    "name": "Counts_characters(\"a.b\",3)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 34
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Counts_characters",
+    "name": "Counts_characters(\"say \\\"hi\\\"\",8)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 35
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Counts_characters",
+    "name": "Counts_characters(\"(x)\",3)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 36
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Counts_characters",
+    "name": "Named inline. With a dot",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 37
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Counts_characters",
+    "name": "Counts_characters(\"skipped\",0)",
+    "outcome": "NotExecuted",
+    "file": "PriceTests.cs",
+    "line": 38
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Vat_is_a_quarter",
+    "name": "Vat_is_a_quarter(100,25)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 45
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Vat_is_a_quarter",
+    "name": "Vat_is_a_quarter(200,50)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 45
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Discount_is_applied",
+    "name": "10% off orders over 500",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 51
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Discount_is_applied",
+    "name": "v2.1 rounding (legacy)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 51
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Discount_is_applied",
+    "name": "customer says \"half price\"",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 51
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Discount_is_applied",
+    "name": "No discount",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 51
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Discount_is_applied",
+    "name": "No discount",
+    "outcome": "Failed",
+    "file": "PriceTests.cs",
+    "line": 51
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Ships_for_free",
+    "name": "Ships_for_free(300)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 57
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Ships_for_free",
+    "name": "Ships_for_free(400)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 57
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Ships_for_free",
+    "name": "Ships_for_free(500)",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 57
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Currency_has_three_letters",
+    "name": "Currency_has_three_letters(\"SEK\")",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 63
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Currency_has_three_letters",
+    "name": "Currency_has_three_letters(\"EUR\")",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 63
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Price_is_positive",
+    "name": "Price_is_positive",
+    "outcome": "Passed",
+    "file": "PriceTests.cs",
+    "line": 69
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.PriceTests",
+    "method": "Loads_prices_from_the_bank",
+    "name": "Loads_prices_from_the_bank",
+    "outcome": "NotExecuted",
+    "file": "PriceTests.cs",
+    "line": 77
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.CurrencyTests(\"SEK\",2)",
+    "method": "Code_is_upper_case",
+    "name": "Code_is_upper_case",
+    "outcome": "Passed",
+    "file": "CurrencyTests.cs",
+    "line": 11
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.CurrencyTests(\"SEK\",2)",
+    "method": "Has_fewer_decimals_than",
+    "name": "Has_fewer_decimals_than(1)",
+    "outcome": "Failed",
+    "file": "CurrencyTests.cs",
+    "line": 16
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.CurrencyTests(\"SEK\",2)",
+    "method": "Has_fewer_decimals_than",
+    "name": "Has_fewer_decimals_than(3)",
+    "outcome": "Passed",
+    "file": "CurrencyTests.cs",
+    "line": 17
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.CurrencyTests(\"JPY\",0)",
+    "method": "Code_is_upper_case",
+    "name": "Code_is_upper_case",
+    "outcome": "Passed",
+    "file": "CurrencyTests.cs",
+    "line": 11
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.CurrencyTests(\"JPY\",0)",
+    "method": "Has_fewer_decimals_than",
+    "name": "Has_fewer_decimals_than(1)",
+    "outcome": "Passed",
+    "file": "CurrencyTests.cs",
+    "line": 16
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Pricing.CurrencyTests(\"JPY\",0)",
+    "method": "Has_fewer_decimals_than",
+    "name": "Has_fewer_decimals_than(3)",
+    "outcome": "Passed",
+    "file": "CurrencyTests.cs",
+    "line": 17
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Orders.StoreOrderTests",
+    "method": "Accepts_one_item",
+    "name": "Accepts_one_item",
+    "outcome": "Passed",
+    "file": "OrderRules.cs",
+    "line": 10
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Orders.StoreOrderTests",
+    "method": "Accepts_items",
+    "name": "Accepts_items(10)",
+    "outcome": "Passed",
+    "file": "OrderRules.cs",
+    "line": 15
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Orders.StoreOrderTests",
+    "method": "Accepts_items",
+    "name": "Accepts_items(100)",
+    "outcome": "Failed",
+    "file": "OrderRules.cs",
+    "line": 16
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Orders.WebOrderTests",
+    "method": "Accepts_one_item",
+    "name": "Accepts_one_item",
+    "outcome": "Passed",
+    "file": "OrderRules.cs",
+    "line": 10
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Orders.WebOrderTests",
+    "method": "Accepts_items",
+    "name": "Accepts_items(10)",
+    "outcome": "Passed",
+    "file": "OrderRules.cs",
+    "line": 15
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Orders.WebOrderTests",
+    "method": "Accepts_items",
+    "name": "Accepts_items(100)",
+    "outcome": "Passed",
+    "file": "OrderRules.cs",
+    "line": 16
+  },
+  {
+    "project": "NUnit.Sample",
+    "class": "Shop.Orders.WebOrderTests",
+    "method": "Has_an_address",
+    "name": "Has_an_address",
+    "outcome": "Passed",
+    "file": "InheritedTests.cs",
+    "line": 15
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Adds_items",
+    "name": "Shop.Carts.CartTests.Adds_items(first: 1, second: 2, total: 3)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 13
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Adds_items",
+    "name": "Shop.Carts.CartTests.Adds_items(first: 2, second: 2, total: 5)",
+    "outcome": "Failed",
+    "file": "CartTests.cs",
+    "line": 14
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Adds_items",
+    "name": "Shop.Carts.CartTests.Adds_items(first: 0, second: 0, total: 0)",
+    "outcome": "NotExecuted",
+    "file": "CartTests.cs",
+    "line": 15
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Counts_characters",
+    "name": "Shop.Carts.CartTests.Counts_characters(text: \"a.b\", length: 3)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 22
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Counts_characters",
+    "name": "Shop.Carts.CartTests.Counts_characters(text: \"say \\\"hi\\\"\", length: 8)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 23
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Counts_characters",
+    "name": "Shop.Carts.CartTests.Counts_characters(text: \"(x)\", length: 3)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 24
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Total_is_ten_per_item",
+    "name": "Shop.Carts.CartTests.Total_is_ten_per_item(quantity: 1, total: 10)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 32
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Total_is_ten_per_item",
+    "name": "Shop.Carts.CartTests.Total_is_ten_per_item(quantity: 3, total: 30)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 32
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Cart_has_a_name",
+    "name": "Shop.Carts.CartTests.Cart_has_a_name(cart: Cart { Name = empty, Items = 0 })",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 40
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Cart_has_a_name",
+    "name": "Shop.Carts.CartTests.Cart_has_a_name(cart: Cart { Name = full, Items = 99 })",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 40
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Currency_has_three_letters",
+    "name": "Shop.Carts.CartTests.Currency_has_three_letters(currency: \"SEK\")",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 47
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Currency_has_three_letters",
+    "name": "Shop.Carts.CartTests.Currency_has_three_letters(currency: \"EUR\")",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 47
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Empty_cart_is_free",
+    "name": "An empty cart costs 0.00 (no \"fees\")",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 53
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Accepts_country",
+    "name": "Accepts a known country(country: \"SE\")",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 59
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Accepts_country",
+    "name": "Accepts a known country(country: \"NO\")",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 60
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Loads_carts_from_the_bank",
+    "name": "Shop.Carts.CartTests.Loads_carts_from_the_bank",
+    "outcome": "NotExecuted",
+    "file": "CartTests.cs",
+    "line": 68
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Checkout.StoreCheckoutTests",
+    "method": "Accepts_one_item",
+    "name": "Shop.Checkout.StoreCheckoutTests.Accepts_one_item",
+    "outcome": "Passed",
+    "file": "CheckoutRules.cs",
+    "line": 10
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Checkout.StoreCheckoutTests",
+    "method": "Accepts_items",
+    "name": "Shop.Checkout.StoreCheckoutTests.Accepts_items(items: 10)",
+    "outcome": "Passed",
+    "file": "CheckoutRules.cs",
+    "line": 16
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Checkout.StoreCheckoutTests",
+    "method": "Accepts_items",
+    "name": "Shop.Checkout.StoreCheckoutTests.Accepts_items(items: 100)",
+    "outcome": "Failed",
+    "file": "CheckoutRules.cs",
+    "line": 17
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Checkout.WebCheckoutTests",
+    "method": "Accepts_one_item",
+    "name": "Shop.Checkout.WebCheckoutTests.Accepts_one_item",
+    "outcome": "Passed",
+    "file": "CheckoutRules.cs",
+    "line": 10
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Checkout.WebCheckoutTests",
+    "method": "Accepts_items",
+    "name": "Shop.Checkout.WebCheckoutTests.Accepts_items(items: 10)",
+    "outcome": "Passed",
+    "file": "CheckoutRules.cs",
+    "line": 16
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Checkout.WebCheckoutTests",
+    "method": "Accepts_items",
+    "name": "Shop.Checkout.WebCheckoutTests.Accepts_items(items: 100)",
+    "outcome": "Passed",
+    "file": "CheckoutRules.cs",
+    "line": 17
+  },
+  {
+    "project": "XunitV2.Sample",
+    "class": "Shop.Checkout.WebCheckoutTests",
+    "method": "Has_an_address",
+    "name": "Shop.Checkout.WebCheckoutTests.Has_an_address",
+    "outcome": "Passed",
+    "file": "InheritedTests.cs",
+    "line": 15
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Adds_items",
+    "name": "Shop.Carts.CartTests.Adds_items(first: 1, second: 2, total: 3)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 21
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Adds_items",
+    "name": "Shop.Carts.CartTests.Adds_items(first: 2, second: 2, total: 5)",
+    "outcome": "Failed",
+    "file": "CartTests.cs",
+    "line": 22
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Adds_items",
+    "name": "Shop.Carts.CartTests.Adds_items(first: 0, second: 0, total: 0)",
+    "outcome": "NotExecuted",
+    "file": "CartTests.cs",
+    "line": 23
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Counts_characters",
+    "name": "Shop.Carts.CartTests.Counts_characters(text: \"a.b\", length: 3)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 30
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Counts_characters",
+    "name": "Shop.Carts.CartTests.Counts_characters(text: \"say \\\"hi\\\"\", length: 8)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 31
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Counts_characters",
+    "name": "Shop.Carts.CartTests.Counts_characters(text: \"(x)\", length: 3)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 32
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Total_is_ten_per_item",
+    "name": "Shop.Carts.CartTests.Total_is_ten_per_item(quantity: 1, total: 10)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 40
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Total_is_ten_per_item",
+    "name": "Shop.Carts.CartTests.Total_is_ten_per_item(quantity: 3, total: 30)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 40
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Discount_is_at_most_half",
+    "name": "10% off(percent: 10)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 47
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Discount_is_at_most_half",
+    "name": "v2.1 discount (\"legacy\")(percent: 25)",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 47
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Discount_is_at_most_half",
+    "name": "Shop.Carts.CartTests.Discount_is_at_most_half(percent: 50)",
+    "outcome": "NotExecuted",
+    "file": "CartTests.cs",
+    "line": 47
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Cart_has_a_name",
+    "name": "Shop.Carts.CartTests.Cart_has_a_name(cart: Cart { Name = empty, Items = 0 })",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 55
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Cart_has_a_name",
+    "name": "Shop.Carts.CartTests.Cart_has_a_name(cart: Cart { Name = full, Items = 99 })",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 55
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Currency_has_three_letters",
+    "name": "Shop.Carts.CartTests.Currency_has_three_letters(currency: \"SEK\")",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 62
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Currency_has_three_letters",
+    "name": "Shop.Carts.CartTests.Currency_has_three_letters(currency: \"EUR\")",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 62
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Empty_cart_is_free",
+    "name": "An empty cart costs 0.00 (no \"fees\")",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 68
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Accepts_country",
+    "name": "Accepts a known country(country: \"SE\")",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 74
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Accepts_country",
+    "name": "Accepts a known country(country: \"NO\")",
+    "outcome": "Passed",
+    "file": "CartTests.cs",
+    "line": 75
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Carts.CartTests",
+    "method": "Loads_carts_from_the_bank",
+    "name": "Shop.Carts.CartTests.Loads_carts_from_the_bank",
+    "outcome": "NotExecuted",
+    "file": "CartTests.cs",
+    "line": 83
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Checkout.StoreCheckoutTests",
+    "method": "Accepts_one_item",
+    "name": "Shop.Checkout.StoreCheckoutTests.Accepts_one_item",
+    "outcome": "Passed",
+    "file": "CheckoutRules.cs",
+    "line": 10
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Checkout.StoreCheckoutTests",
+    "method": "Accepts_items",
+    "name": "Shop.Checkout.StoreCheckoutTests.Accepts_items(items: 10)",
+    "outcome": "Passed",
+    "file": "CheckoutRules.cs",
+    "line": 16
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Checkout.StoreCheckoutTests",
+    "method": "Accepts_items",
+    "name": "Shop.Checkout.StoreCheckoutTests.Accepts_items(items: 100)",
+    "outcome": "Failed",
+    "file": "CheckoutRules.cs",
+    "line": 17
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Checkout.WebCheckoutTests",
+    "method": "Accepts_one_item",
+    "name": "Shop.Checkout.WebCheckoutTests.Accepts_one_item",
+    "outcome": "Passed",
+    "file": "CheckoutRules.cs",
+    "line": 10
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Checkout.WebCheckoutTests",
+    "method": "Accepts_items",
+    "name": "Shop.Checkout.WebCheckoutTests.Accepts_items(items: 10)",
+    "outcome": "Passed",
+    "file": "CheckoutRules.cs",
+    "line": 16
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Checkout.WebCheckoutTests",
+    "method": "Accepts_items",
+    "name": "Shop.Checkout.WebCheckoutTests.Accepts_items(items: 100)",
+    "outcome": "Passed",
+    "file": "CheckoutRules.cs",
+    "line": 17
+  },
+  {
+    "project": "XunitV3.Sample",
+    "class": "Shop.Checkout.WebCheckoutTests",
+    "method": "Has_an_address",
+    "name": "Shop.Checkout.WebCheckoutTests.Has_an_address",
+    "outcome": "Passed",
+    "file": "InheritedTests.cs",
+    "line": 15
+  }
+]
