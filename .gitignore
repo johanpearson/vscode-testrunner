@@ -1,0 +1,10 @@
+node_modules/
+coverage/
+dist/
+*.vsix
+.vscode-test/
+*.log
+.env
+.env.*
+.claude/settings.local.json
+.scratch/

@@ -1,0 +1,124 @@
+{
+  "skills": {
+    "architect": {
+      "commit": "98f4ce56eda63d296d038ad96fae152d62b5ee71",
+      "computedHash": "8ec0559d7c3af18001b62b90721e3981816e4dc71a050c3148d1775de3aa5c97",
+      "skillPath": "plugins/pstack/skills/architect/SKILL.md",
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github"
+    },
+    "blast-radius": {
+      "commit": "98f4ce56eda63d296d038ad96fae152d62b5ee71",
+      "computedHash": "96c3bb2f46604b2a8d57e2d6b252ca27d5d56ccc7cfd71d39efe7df7f8040270",
+      "skillPath": "plugins/pstack/skills/blast-radius/SKILL.md",
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github"
+    },
+    "diagnosing-bugs": {
+      "commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "computedHash": "87c78ae966e591f9ceb177789cc5cc9de69277cd26679ffd36ca5300f430d513",
+      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grill-me": {
+      "commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grilling": {
+      "commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "handoff": {
+      "commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "computedHash": "1b0bcb3a4fc86b2fd3ced50146d519ae7a244097b56c9ae5c806e81654fddafb",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "ponytail": {
+      "commit": "5cc61361772831d090f2f4c37129580d3be692ff",
+      "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
+      "skillPath": "skills/ponytail/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "pr": {
+      "commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "computedHash": "a66195583d0f9323004cdd4da169f93449071f29023671f3e31a916e740f6861",
+      "skillPath": "skills/engineering/pr/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "principle-boundary-discipline": {
+      "commit": "98f4ce56eda63d296d038ad96fae152d62b5ee71",
+      "computedHash": "5ed6a9b800863cace73de7d15b16b37e2138dede511e93e8410e36cc39ddb1ac",
+      "skillPath": "plugins/pstack/skills/principle-boundary-discipline/SKILL.md",
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github"
+    },
+    "principle-type-system-discipline": {
+      "commit": "98f4ce56eda63d296d038ad96fae152d62b5ee71",
+      "computedHash": "09d70914a4e2241f6f22879d38b93fc230a11bafc7b4c363fad3a2e625251dd4",
+      "skillPath": "plugins/pstack/skills/principle-type-system-discipline/SKILL.md",
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github"
+    },
+    "spec-review": {
+      "commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "computedHash": "0754aabfc90c431bd4c6136283c4f950deaec881673747d2e4ea01c5d6081e39",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "tdd": {
+      "commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "computedHash": "bffd3030bb0bf970d839dbff3e643492a45932d2a33e61edc8f193f4f69159a1",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "to-spec": {
+      "commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "computedHash": "eb934b5eda9523c7853a2741544bd4721ee1bea471f5a04f8397827f67bdbdda",
+      "skillPath": "skills/engineering/to-spec/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "to-tickets": {
+      "commit": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "computedHash": "47fd8213fdeb06518742443d9acee53deeded22572a88d8528dfca523234503b",
+      "skillPath": "skills/engineering/to-tickets/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "typescript-best-practices": {
+      "commit": "98f4ce56eda63d296d038ad96fae152d62b5ee71",
+      "computedHash": "4f6eb0db3b3c67b46a8d45397bd910c15c2914e7a829e2cac504d2007a9e9486",
+      "skillPath": "plugins/pstack/skills/typescript-best-practices/SKILL.md",
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "98f4ce56eda63d296d038ad96fae152d62b5ee71",
+      "computedHash": "1b10b6d8377aca0e7699aded97530b69d2ebb45e86fe8301a3e07a6012423a4b",
+      "skillPath": "plugins/pstack/skills/unslop/SKILL.md",
+      "source": "michael-denyer/pstack-claude",
+      "sourceType": "github"
+    },
+    "verification-before-completion": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "09b0e3a4689c1c38a3b8fc6ef57a1d4165aa33c0013d546dbde9dd348941a319",
+      "skillPath": "skills/verification-before-completion/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

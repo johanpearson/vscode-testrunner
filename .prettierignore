@@ -1,0 +1,4 @@
+# Vendored skills, pinned by commit; see .claude/skills/SOURCES.md.
+.claude/skills/
+package-lock.json
+skills-lock.json
