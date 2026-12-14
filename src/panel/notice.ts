@@ -1,8 +1,8 @@
-import type { PanelMessage, PanelState } from "../shared/messages.js";
+import type { PanelState } from "../shared/messages.js";
 
 export interface Notice {
   text: string;
-  button?: { label: string; sends: PanelMessage["kind"] };
+  button?: { label: string; sends: "restart" | "trust" | "openFolder" };
 }
 
 export function noticeOf(state: PanelState): Notice | undefined {

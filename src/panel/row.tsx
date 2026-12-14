@@ -1,49 +1,32 @@
+import { attributesOf } from "./attributes.js";
+import { IconButton } from "./icon-button.js";
+import { Method } from "./method.js";
 import type { Action } from "./move.js";
 import type { Row } from "./rows.js";
+import { Section } from "./section.js";
 
 interface RowProps {
   row: Row;
   id: string;
   selected: boolean;
   act: (action: Action) => void;
+  run: (prefix: string) => void;
 }
 
-export function RowView({ row, id, selected, act }: RowProps) {
-  const section = row.kind === "section";
+export function RowView({ row, id, selected, act, run }: RowProps) {
+  const content = row.kind === "section" ? <Section {...row} /> : <Method {...row} />;
   return (
     <div
       id={id}
       class={`row ${row.kind}`}
       role="treeitem"
-      aria-level={section ? 1 : 2}
-      aria-expanded={section ? row.open : undefined}
       aria-selected={selected}
-      aria-label={section ? `${row.title}, ${row.location}, ${tests(row.count)}` : `${row.name}, not run`}
-      onClick={() => act({ kind: section ? "toggle" : "select", key: row.key })}
+      {...attributesOf(row)}
+      onClick={() => act({ kind: row.kind === "section" ? "toggle" : "select", key: row.key })}
     >
-      {section ? (
-        <>
-          <svg class="chevron" viewBox="0 0 16 16">
-            <path d="M6 4l4 4-4 4" />
-          </svg>
-          <span class="name">{row.title}</span>
-          <span class="count">{row.count}</span>
-          <span class="location">{row.location}</span>
-        </>
-      ) : (
-        <>
-          <svg class="status" viewBox="0 0 16 16">
-            <circle cx="8" cy="8" r="6" />
-          </svg>
-          <span class="name" title={row.name}>
-            {row.name}
-          </span>
-        </>
-      )}
+      {content}
+      {/* The list is one stop for the Tab key, so this button is for the mouse. The Run Tests command does the same. */}
+      <IconButton icon="run" label="Run" focusable={false} onClick={() => run(row.key)} />
     </div>
   );
-}
-
-function tests(count: number): string {
-  return count === 1 ? "1 test" : `${count} tests`;
 }

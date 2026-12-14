@@ -1,20 +1,21 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
-import type { TestProject } from "../shared/messages.js";
+import type { TestsState } from "../shared/messages.js";
 import { type Action, move } from "./move.js";
 import { RowView } from "./row.js";
 import { rowsOf } from "./rows.js";
 import { sectionsOf } from "./sections.js";
 
 export interface ListProps {
-  projects: TestProject[];
+  tests: TestsState;
+  run: (prefix: string) => void;
   collapsed: string[];
   saveCollapsed: (keys: string[]) => void;
 }
 
-export function TestList({ projects, collapsed: saved, saveCollapsed }: ListProps) {
+export function TestList({ tests, run, collapsed: saved, saveCollapsed }: ListProps) {
   const [collapsed, setCollapsed] = useState(() => new Set(saved));
   const [selected, setSelected] = useState<string>();
-  const rows = useMemo(() => rowsOf(projects, collapsed), [projects, collapsed]);
+  const rows = useMemo(() => rowsOf(tests, collapsed), [tests, collapsed]);
   // Each section is an element of its own, so that its header only sticks while its tests are in view.
   const sections = useMemo(() => [...sectionsOf(rows).values()], [rows]);
   const selectedIndex = rows.findIndex((row) => row.key === selected);
@@ -51,7 +52,14 @@ export function TestList({ projects, collapsed: saved, saveCollapsed }: ListProp
       {sections.map((section) => (
         <div key={section[0]?.row.key} role="none">
           {section.map(({ row, index }) => (
-            <RowView key={row.key} row={row} id={`row-${index}`} selected={index === selectedIndex} act={act} />
+            <RowView
+              key={row.key}
+              row={row}
+              id={`row-${index}`}
+              selected={index === selectedIndex}
+              act={act}
+              run={run}
+            />
           ))}
         </div>
       ))}

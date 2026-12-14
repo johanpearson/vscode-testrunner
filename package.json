@@ -1,7 +1,7 @@
 {
   "name": "casetree",
   "displayName": "Casetree",
-  "description": "Shows the C# tests in your solution, read directly from the source code.",
+  "description": "Finds and runs the C# tests in your solution. The list is read directly from the source code.",
   "publisher": "johanpearson",
   "version": "0.1.0",
   "private": true,
@@ -39,6 +39,67 @@
           "type": "webview",
           "id": "casetree.panel",
           "name": "Tests"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "casetree.run",
+        "title": "Run Tests...",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.runAll",
+        "title": "Run All Tests",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.rerunFailed",
+        "title": "Rerun Failed Tests",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.repeatLast",
+        "title": "Repeat Last Run",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.stop",
+        "title": "Stop",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.runNamespace",
+        "title": "Run Namespace",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.runProject",
+        "title": "Run Project",
+        "category": "Casetree"
+      }
+    ],
+    "menus": {
+      "webview/context": [
+        {
+          "command": "casetree.runNamespace",
+          "group": "run@1",
+          "when": "webviewId == 'casetree.panel' && webviewSection == 'class' && hasNamespace"
+        },
+        {
+          "command": "casetree.runProject",
+          "group": "run@2",
+          "when": "webviewId == 'casetree.panel' && webviewSection == 'class'"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "casetree.runNamespace",
+          "when": "false"
+        },
+        {
+          "command": "casetree.runProject",
+          "when": "false"
         }
       ]
     }

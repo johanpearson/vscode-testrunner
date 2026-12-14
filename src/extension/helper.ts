@@ -46,7 +46,9 @@ export function startHelper({ command: [file, ...args], onEvent, onStopped }: He
     },
     dispose: () => {
       disposed = true;
-      child.kill();
+      // The end of its input makes the helper stop the build and the tests it started, and then itself.
+      child.stdin.end();
+      setTimeout(() => child.kill(), 5000).unref();
     },
   };
 }

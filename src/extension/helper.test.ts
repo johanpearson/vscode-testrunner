@@ -1,3 +1,6 @@
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { HelperEvent } from "../shared/messages.js";
 import { type Helper, startHelper } from "./helper.js";
@@ -52,11 +55,18 @@ describe("startHelper", () => {
   });
 
   it("stays silent when the extension stops it", async () => {
-    const result = run("setInterval(() => undefined, 1000)", (helper) => {
+    const result = run("process.stdin.resume()", (helper) => {
       helper.dispose();
       helper.send({ kind: "open", folder: "/shop" });
     });
     const silence = new Promise((resolve) => setTimeout(() => resolve("silent"), 500));
     expect(await Promise.race([result, silence])).toBe("silent");
+  });
+
+  it("lets the helper end its test processes when the extension stops it", async () => {
+    const file = join(mkdtempSync(join(tmpdir(), "casetree-")), "ended.txt");
+    const script = `process.stdin.resume().on("end", () => require("fs").writeFileSync(${JSON.stringify(file)}, ""));`;
+    void run(script, (helper) => helper.dispose());
+    await expect.poll(() => existsSync(file), { timeout: 4000 }).toBe(true);
   });
 });

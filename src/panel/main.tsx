@@ -15,7 +15,7 @@ window.addEventListener("message", ({ data }: MessageEvent<PanelState>) => {
   render(
     <App
       state={data}
-      send={(kind) => vscode.postMessage({ kind })}
+      send={(message) => vscode.postMessage(message)}
       collapsed={savedKeys()}
       saveCollapsed={(keys) => vscode.setState(keys)}
     />,

@@ -37,6 +37,9 @@ svg {
   background: var(--vscode-progressBar-background);
   animation: slide 1.5s linear infinite;
 }
+.progress.failed::before {
+  background: var(--vscode-testing-iconFailed);
+}
 @keyframes slide {
   from {
     transform: translateX(-100%);
@@ -48,6 +51,9 @@ svg {
 @media (prefers-reduced-motion: reduce) {
   .progress.loading::before {
     width: 100%;
+    animation: none;
+  }
+  .status.running {
     animation: none;
   }
 }
@@ -93,6 +99,41 @@ svg {
 .status {
   color: var(--vscode-testing-iconUnset);
 }
+.status.passed {
+  color: var(--vscode-testing-iconPassed);
+}
+.status.failed {
+  color: var(--vscode-testing-iconFailed);
+}
+.status.skipped {
+  color: var(--vscode-testing-iconSkipped);
+}
+.status:is(.queued, .running) {
+  color: var(--vscode-testing-iconQueued);
+}
+.status.running {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.duration {
+  margin-left: auto;
+  color: var(--vscode-descriptionForeground);
+}
+/* The run button takes the place of the duration. */
+.row .icon {
+  display: none;
+  margin-left: auto;
+}
+.row:is(:hover, [aria-selected="true"]) .icon {
+  display: flex;
+}
+.row:is(:hover, [aria-selected="true"]) .duration {
+  display: none;
+}
 
 .section {
   position: sticky;
@@ -115,14 +156,33 @@ svg {
 .row[aria-expanded="true"] .chevron {
   transform: rotate(90deg);
 }
+.bar {
+  display: flex;
+  flex: none;
+  width: 32px;
+  height: 4px;
+  overflow: hidden;
+  background: var(--vscode-testing-iconUnset);
+  border-radius: 2px;
+}
+.bar .passed {
+  background: var(--vscode-testing-iconPassed);
+}
+.bar .failed {
+  background: var(--vscode-testing-iconFailed);
+}
 .count,
 .location {
   color: var(--vscode-descriptionForeground);
 }
-.row[aria-selected="true"] :is(.count, .location) {
+.row[aria-selected="true"] :is(.count, .location, .duration) {
   color: inherit;
 }
+.section .icon {
+  order: 1;
+}
 .location {
+  order: 2;
   flex-basis: 100%;
   padding-left: 20px;
   overflow: hidden;
@@ -150,6 +210,33 @@ button {
 }
 button:hover {
   background: var(--vscode-button-hoverBackground);
+}
+button.icon {
+  display: flex;
+  flex: none;
+  width: 22px;
+  padding: 2px;
+  color: inherit;
+  background: none;
+  border-color: transparent;
+}
+button.icon:hover:enabled {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+button.icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+}
+.phase {
+  margin-left: 6px;
+  color: var(--vscode-descriptionForeground);
 }
 :is(button, summary):focus-visible {
   outline: 1px solid var(--vscode-focusBorder);
