@@ -138,7 +138,7 @@ The helper is published once, without a platform-specific executable, and starte
 | -------------------------------------------- | -------------------------------------------------------------------- |
 | Does the loader need a build?                | No. Restored projects load completely, and it does not compile them  |
 | Does it need a restore?                      | No. All 15 NUnit methods in the sample were found, by attribute name |
-| How long do 40 small projects take?          | 13 to 25 s in total. The first project is ready after about 4 s      |
+| How long do 40 small projects take?          | 13 to 25 s in two runs. The three sample projects take about 5 s     |
 | Is parallel loading faster?                  | No. Four and eight loaders took 30 to 37 s                           |
 | How long does parsing without projects take? | 41 ms for the same 200 files                                         |
 | How large is the helper?                     | 19 MB, 7 MB zipped                                                   |
