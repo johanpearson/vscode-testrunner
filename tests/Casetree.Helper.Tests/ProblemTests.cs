@@ -41,10 +41,10 @@ public sealed class ProblemTests
         folder.CopyFrom(root, Path.GetRelativePath(root, runtime.FullName));
         File.Copy(Path.Combine(root, dotnet), Path.Combine(folder.Path, dotnet));
 
-        var (events, exitCode) = await HelperProcess.Run(Path.Combine(folder.Path, dotnet), """{"kind":"open","folder":"."}""");
+        using var helper = HelperProcess.Start(Path.Combine(folder.Path, dotnet));
 
-        Assert.Empty(events);
-        Assert.Equal(150, exitCode);
+        Assert.Empty(await helper.Load("."));
+        Assert.Equal(150, await helper.Close());
     }
 
     [Theory]
@@ -54,7 +54,9 @@ public sealed class ProblemTests
     [InlineData("""{"kind":"open","folder":"/no/such/folder"}""")]
     public async Task Reports_a_command_it_cannot_run(string command)
     {
-        var events = await HelperProcess.Send(command);
+        using var helper = HelperProcess.Start();
+
+        var events = await helper.Send(command, until: "loaded");
 
         Assert.Equal("problem", events[0].Kind);
         Assert.NotEmpty(events[0].Message!);

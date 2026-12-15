@@ -1,12 +1,13 @@
 # Architecture
 
-Casetree has three parts. This document covers what issue #6 builds and the rules later issues must keep.
+Casetree has three parts. This document covers what issues #6 and #7 built and the rules later issues must keep.
 
 ```mermaid
 flowchart LR
     S[C# source files] --> H[Helper, C#]
     H -- "events, one JSON object per line" --> E[Extension host, TypeScript]
     E -- "commands, one JSON object per line" --> H
+    H -- "dotnet build, then VSTest" --> T[Build and test processes]
     E -- "PanelState" --> P[Panel, webview]
     P -- "PanelMessage" --> E
 ```
@@ -26,58 +27,40 @@ VS Code destroys a hidden webview. The panel therefore sends `ready` when it sta
 
 These types are the contract between the parts. They live in `src/shared/messages.ts`. The C# records in the helper mirror them.
 
-```ts
-export interface HelperCommand {
-  kind: "open";
-  folder: string;
-}
+The main ones are:
 
-export type HelperEvent =
-  | { kind: "project"; project: TestProject } // replaces the project with the same path
-  | { kind: "loaded" }
-  | { kind: "problem"; message: string };
-
-export interface TestProject {
-  path: string;
-  name: string;
-  classes: TestClass[];
-}
-
-export interface TestClass {
-  namespace: string;
-  name: string; // "Outer+Inner" for a nested class
-  methods: string[]; // in source order, inherited methods included
-}
-
-export type PanelState =
-  | { kind: "noFolder" }
-  | { kind: "untrusted" }
-  | { kind: "stopped"; message: string }
-  | { kind: "tests"; loading: boolean; problems: string[]; projects: TestProject[] };
-
-export type PanelMessage = { kind: "ready" | "restart" | "trust" | "openFolder" };
-```
+| Message         | Content                                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `HelperCommand` | `open` a folder, `run` a part of the tree, or `stop`                                                                  |
+| `HelperEvent`   | While loading: `project`, `problem`, `loaded`. During a run: `phase`, `result`, `runProblem`, `finished`              |
+| `PanelState`    | Everything the panel shows: the projects, the latest results, what is queued or running, and the problems             |
+| `PanelMessage`  | What the user asked for: `run` with a key prefix, `rerunFailed`, `repeatLast`, `stop`, or one of the notice's buttons |
 
 The host checks every line from the helper by hand in `parseHelperEvent`. The helper does the same for commands. The panel and the host come from the same build, so their messages are not checked.
-
-`shortcut: the whole PanelState is sent on every change, split it when live results make it slow (#7)`
 
 ## TypeScript modules
 
 ```text
 src/
-├── shared/messages.ts      # the types above
+├── shared/
+│   ├── messages.ts         # the types above
+│   └── keys.ts             # the only code that builds a key
 ├── extension/
 │   ├── main.ts             # activate, webview, trust; the only import of vscode
 │   ├── page.ts             # the HTML page and its content security policy
 │   ├── helper.ts           # starts the process, splits lines, explains why it stopped
 │   ├── events.ts           # parseHelperEvent
-│   └── state.ts            # applyEvent
+│   ├── session.ts          # the tests, results and run queue of one opened folder
+│   ├── select.ts           # the part of the projects with some keys
+│   ├── parts.ts            # what the Run Tests command offers
+│   └── throttle.ts         # limits how often the panel is updated
 └── panel/
     ├── main.tsx            # talks to VS Code, renders App
     ├── *.tsx               # Preact components
     ├── notice.ts           # noticeOf, what to say when there is nothing to list
     ├── rows.ts             # rowsOf
+    ├── attributes.ts       # what a screen reader says about a row, and its context menu
+    ├── duration.ts         # formatDuration
     └── move.ts             # move, what a key does
 smoke/                      # starts a real VS Code on the sample solution
 ```
@@ -97,14 +80,19 @@ export function startHelper(options: {
 // extension/events.ts
 export function parseHelperEvent(line: string): HelperEvent;
 
-// extension/state.ts
-export function applyEvent(state: PanelState, event: HelperEvent): PanelState;
+// extension/session.ts
+export class Session {
+  readonly state: TestsState;
+  receive(event: HelperEvent): HelperCommand | undefined; // what to send to the helper next
+  request(request: RunRequest): HelperCommand | undefined;
+}
 
 // panel/rows.ts
-export type Row =
-  | { kind: "section"; key: string; title: string; location: string; count: number; open: boolean }
-  | { kind: "method"; key: string; name: string; section: string };
-export function rowsOf(projects: TestProject[], collapsed: ReadonlySet<string>): Row[];
+export type Row = SectionRow | MethodRow;
+export function rowsOf(
+  tests: Pick<TestsState, "projects" | "results" | "pending">,
+  collapsed: ReadonlySet<string>,
+): Row[];
 
 // panel/move.ts
 export interface Action {
@@ -124,8 +112,15 @@ A row's `key` is made from the project path, the class and the method. It never 
 helper/Casetree.Helper/
 ├── Program.cs        # reads commands, writes events
 ├── Messages.cs       # records that mirror messages.ts
-├── ProjectLoader.cs  # folder -> Roslyn Compilations per project
-└── TestReader.cs     # Compilations -> TestClass[]
+├── Workspace.cs      # the opened folder: loads it and runs its tests
+├── ProjectLoader.cs  # folder -> Roslyn Compilations and output paths per project
+├── TestReader.cs     # Compilations -> TestClass[]
+├── Builder.cs        # one "dotnet build" for all selected projects
+├── TestRun.cs        # discovers, selects and runs in VSTest
+├── NUnitNames.cs     # what NUnit's adapter reports -> fixture, class and method
+├── SourceMethods.cs  # source file and line -> class and method
+├── MethodMatcher.cs  # fixture, class and method -> a method in the list
+└── Tally.cs          # the results of all cases -> one status and duration
 tests/Casetree.Helper.Tests/
 ```
 
@@ -135,7 +130,8 @@ internal static class ProjectLoader
     public static IAsyncEnumerable<LoadedProject> Load(string folder, Action<string> onProblem);
 }
 
-internal sealed record LoadedProject(string Path, string Name, IReadOnlyList<Compilation> Compilations);
+internal sealed record LoadedProject(
+    string Path, string Name, IReadOnlyList<Compilation> Compilations, IReadOnlyList<string> Assemblies);
 
 internal static class TestReader
 {
@@ -167,6 +163,83 @@ If large solutions load too slowly, `TestReader` can first read files that were 
 The other design kept the test list in the extension host. The helper would read one file at a time and return the tests in it, and the host would combine them.
 
 It was rejected because one file is not enough to know its tests. Inherited tests, constants and custom attributes need the whole project. The host would have to repeat rules that Roslyn already knows, and two parts would share ownership of the test list.
+
+## Running tests (#7)
+
+### Who owns what during a run
+
+| State                                         | Owner          | Others                                                |
+| --------------------------------------------- | -------------- | ----------------------------------------------------- |
+| The queue, the last run and the latest result | Extension host | The panel gets them in `PanelState`                   |
+| The build, VSTest and their processes         | Helper         | The host only sends `run` and `stop`                  |
+| Which engine case belongs to which method     | Helper         | The host never sees an engine name or ID              |
+| When a method is finished, and its status     | Helper         | Only the helper knows how many cases it has in total  |
+| What a Run button covers                      | Panel          | It sends a key prefix, and the host selects the tests |
+
+### Keys
+
+Every key ends with `|`, so one `startsWith` selects any part of the tree:
+
+| Part      | Prefix                    |
+| --------- | ------------------------- |
+| Solution  | (empty)                   |
+| Project   | `path\|`                  |
+| Namespace | `path\|Shop.`             |
+| Class     | `path\|Shop.Cart\|`       |
+| Method    | `path\|Shop.Cart\|Adds\|` |
+
+### Rules
+
+- Runs that are asked for while the projects load start when all of them are loaded.
+- The host sends the next run when the helper reports `loaded` or `finished`. The helper therefore never has two jobs.
+- Stop ends the current run and clears the queue. A test that did not finish keeps its previous result.
+- All selected projects are built together. Projects that fail to build are shown in a banner, and the others still run.
+- Each project is restored on its own, one at a time, so that a failed restore stops only that project. The build log is read from a UTF-8 file, because the console cannot show every path. The helper stops reading the console output when `dotnet build` exits, because build servers that it starts can keep that output open for minutes.
+- A method is failed as soon as one case fails. It is passed or skipped when all its cases have finished, in every target framework. It is skipped only if every case was. Its duration is the sum of its cases.
+- The class comes from the fixture name without arguments. If that is not a known class, for example because of `[TestFixture(TestName = "x")]`, it is the class that declares the method. Generic classes are compared by name and number of type parameters, because the source says `Box<T>` and the engine says `Box<Int32>`.
+- New NUnit adapters report the declaring class and the method. Older ones report only a name, a source file and a line. The helper then reads the class and method from that line. The file was just built, so the line is correct.
+- Results are never looked up by VSTest ID, because tests of different methods can have the same one.
+- A project that cannot start a test process, such as a library with tests, is left out and named. VSTest would otherwise run nothing at all.
+- An `[Explicit]` test runs only when nothing else is selected. This is how NUnit works.
+- A selected method that the engine does not list is named in the problems. It is never silently left out. The same goes for a project that the helper has not loaded.
+- `Session` changes its state in place. Copying it for every result would be slow with thousands of tests.
+- The host sends the whole state to the panel at most every 100 ms.
+- Stop sends `stop`. The helper ends the build or the VSTest session, which also ends the test processes, and then sends `finished`.
+- When the extension shuts down, it closes the helper's input. The helper then stops the active run the same way and exits. If it has not exited after 5 seconds, the host ends it.
+
+### Measurements
+
+Measured on Windows with VSTest 18.13, NUnit 5.0 and the .NET 10 SDK.
+
+| Question                                                 | Result                                                                     |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Can one VSTest request run several projects in parallel? | Yes, with `MaxCpuCount`, also with .NET 8 and .NET 10 mixed. 16 s became 6 |
+| Does `CancelTestRun` stop an endless loop?               | No. It was still running after 15 s                                        |
+| Does `EndSession` stop one?                              | Yes. All test processes were gone within 0.5 s                             |
+| Do test processes survive if the helper is killed?       | No                                                                         |
+| Does a crash in one project stop the others?             | No. But results it had not sent yet are lost                               |
+| How often do results arrive?                             | About every 1.5 s, or sooner when there are many                           |
+| How long does discovery before a run take?               | 1 to 2 s                                                                   |
+| How long does building 6 unchanged projects take?        | 2 s together, 11 s one after another                                       |
+| Do older NUnit adapters report the method?               | Not 3.17 to 6.1. They report a name, a file and a line                     |
+| Is `NUnit.FixtureName` always the class name?            | No. `[TestFixture(TestName = "x")]` replaces it                            |
+| How large is the state with 10,000 tests?                | 2.4 MB. Writing and reading it as JSON takes about 15 ms                   |
+
+### The shape we did not choose
+
+The other design made the host run the show. It would start `dotnet build`, ask the helper for engine cases, pick the matching ones and send their IDs back.
+
+It was rejected because the host would have to know about engine IDs, which are not unique, and about output paths and target frameworks. Two parts would also start and stop processes.
+
+### Limits
+
+- A single case cannot be run until cases have rows (#10).
+- A renamed fixture that inherits its test methods cannot be matched, because NUnit reports only the new name and the base class. Its tests are named as not found, or counted for the base class if that can run too.
+- The list is read when the folder is opened, so a test that was added later cannot be run until #11.
+- Results that had not been sent when a test process crashed are lost.
+- Processes that a test starts itself were not tested with Stop.
+- On macOS, a test that reads standard input can take the helper's commands (#29).
+- The build uses the default configuration, and at most four projects run at once, until #21 adds settings.
 
 ## Limits
 

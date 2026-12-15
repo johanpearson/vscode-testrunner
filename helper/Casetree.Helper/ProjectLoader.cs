@@ -5,8 +5,12 @@ using Microsoft.CodeAnalysis.MSBuild;
 
 namespace Casetree.Helper;
 
-// A project has one compilation for each target framework.
-internal sealed record LoadedProject(string Path, string Name, IReadOnlyList<Compilation> Compilations);
+// A project has one compilation and one assembly for each target framework.
+internal sealed record LoadedProject(
+    string Path,
+    string Name,
+    IReadOnlyList<Compilation> Compilations,
+    IReadOnlyList<string> Assemblies);
 
 internal static partial class ProjectLoader
 {
@@ -36,16 +40,16 @@ internal static partial class ProjectLoader
 
         foreach (var path in ProjectPaths(folder))
         {
-            var compilations = await Compile(workspace, path, onProblem);
-            yield return new LoadedProject(path, Path.GetFileNameWithoutExtension(path), compilations);
+            yield return await LoadProject(workspace, path, onProblem);
         }
     }
 
-    private static async Task<IReadOnlyList<Compilation>> Compile(
+    private static async Task<LoadedProject> LoadProject(
         MSBuildWorkspace workspace,
         string path,
         Action<string> onProblem)
     {
+        var name = Path.GetFileNameWithoutExtension(path);
         try
         {
             // A project that another project refers to is already loaded.
@@ -55,13 +59,14 @@ internal static partial class ProjectLoader
             }
 
             var compilations = await Task.WhenAll(Loaded().Select(project => project.GetCompilationAsync()));
-            return [.. compilations.OfType<Compilation>()];
+            var assemblies = Loaded().Select(project => project.OutputFilePath);
+            return new LoadedProject(path, name, [.. compilations.OfType<Compilation>()], [.. assemblies.OfType<string>()]);
         }
         catch (Exception error)
         {
             // One project that cannot be loaded must not hide the tests of the others.
             onProblem($"{path}: {error.Message}");
-            return [];
+            return new LoadedProject(path, name, [], []);
         }
 
         IEnumerable<Project> Loaded() => workspace.CurrentSolution.Projects

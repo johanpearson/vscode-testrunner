@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import * as vscode from "vscode";
-import type { PanelMessage, PanelState } from "../shared/messages.js";
+import type { PanelMessage, PanelState, RunRequest } from "../shared/messages.js";
 import { type Helper, startHelper } from "./helper.js";
 import { pageHtml } from "./page.js";
-import { applyEvent, loadingState } from "./state.js";
+import { partsOf } from "./parts.js";
+import { Session } from "./session.js";
+import { throttle } from "./throttle.js";
 
 // The smoke test reads these. Webview content cannot be inspected from outside.
 export interface CasetreeApi {
@@ -15,6 +17,7 @@ export function activate(context: vscode.ExtensionContext): CasetreeApi {
   const panel = new Panel(context.extensionUri);
   context.subscriptions.push(
     panel,
+    ...panel.commands(),
     vscode.window.registerWebviewViewProvider("casetree.panel", panel),
     vscode.workspace.onDidGrantWorkspaceTrust(() => panel.load()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => panel.load()),
@@ -23,9 +26,10 @@ export function activate(context: vscode.ExtensionContext): CasetreeApi {
 }
 
 class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
-  state: PanelState = loadingState;
+  state: PanelState = new Session().state;
   shown = false;
   private helper: Helper | undefined;
+  private session: Session | undefined;
   private view: vscode.WebviewView | undefined;
 
   constructor(private readonly extension: vscode.Uri) {}
@@ -52,11 +56,20 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     if (!folder) return this.show({ kind: "noFolder" });
     if (!vscode.workspace.isTrusted) return this.show({ kind: "untrusted" });
 
-    this.show(loadingState);
+    const session = new Session();
+    this.session = session;
+    this.show(session.state);
     this.helper = startHelper({
       command: ["dotnet", vscode.Uri.joinPath(this.extension, "dist", "helper", "Casetree.Helper.dll").fsPath],
-      onEvent: (event) => this.show(applyEvent(this.state, event)),
-      onStopped: (message) => this.show({ kind: "stopped", message }),
+      onEvent: (event) => {
+        const command = session.receive(event);
+        if (command) this.helper?.send(command);
+        this.post();
+      },
+      onStopped: (message) => {
+        this.session = undefined;
+        this.show({ kind: "stopped", message });
+      },
     });
     this.helper.send({ kind: "open", folder: folder.uri.fsPath });
   }
@@ -64,6 +77,50 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   dispose(): void {
     this.helper?.dispose();
     this.helper = undefined;
+    this.session = undefined;
+  }
+
+  commands(): vscode.Disposable[] {
+    const requests: Record<string, (context: MenuContext) => RunRequest | undefined> = {
+      runAll: () => ({ kind: "run", prefix: "" }),
+      runNamespace: ({ namespace }) => prefixRequest(namespace),
+      runProject: ({ project }) => prefixRequest(project),
+      rerunFailed: () => ({ kind: "rerunFailed" }),
+      repeatLast: () => ({ kind: "repeatLast" }),
+      stop: () => ({ kind: "stop" }),
+    };
+    return [
+      ...Object.entries(requests).map(([name, request]) =>
+        vscode.commands.registerCommand(`casetree.${name}`, (context: unknown) => {
+          const wanted = request(menuContextOf(context));
+          if (wanted) this.request(wanted);
+        }),
+      ),
+      vscode.commands.registerCommand("casetree.run", () => this.pickAndRun()),
+    ];
+  }
+
+  private async pickAndRun(): Promise<void> {
+    await this.open();
+    const projects = this.state.kind === "tests" ? this.state.projects : [];
+    const part = await vscode.window.showQuickPick(partsOf(projects), {
+      placeHolder: "Select a project, namespace, class or test to run",
+      matchOnDescription: true,
+    });
+    if (part) this.request({ kind: "run", prefix: part.prefix });
+  }
+
+  private request(request: RunRequest): void {
+    void this.open();
+    const command = this.session?.request(request);
+    if (command) this.helper?.send(command);
+    this.post();
+  }
+
+  // A command can be used before the panel was ever shown.
+  private async open(): Promise<void> {
+    if (!this.helper) this.load();
+    if (!this.view) await vscode.commands.executeCommand("casetree.panel.focus");
   }
 
   private receive(message: PanelMessage): void {
@@ -79,16 +136,36 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       case "openFolder":
         void vscode.commands.executeCommand("workbench.action.files.openFolder");
         return;
-      default: {
-        const _exhaustive: never = message.kind;
-        return _exhaustive;
-      }
+      default:
+        return this.request(message);
     }
   }
 
-  // shortcut: the whole state is sent on every change, split it when live results make that slow (#7)
   private show(state: PanelState): void {
     this.state = state;
-    void this.view?.webview.postMessage(state);
+    this.post();
   }
+
+  // Results can arrive faster than the panel can draw them.
+  private readonly post = throttle(() => void this.view?.webview.postMessage(this.state), 100);
+}
+
+// What the row gives to a command from its context menu, see attributes.ts.
+interface MenuContext {
+  project?: string;
+  namespace?: string;
+}
+
+// VS Code gives a command any argument, so it is checked here.
+function menuContextOf(value: unknown): MenuContext {
+  if (typeof value !== "object" || value === null) return {};
+  const text = (key: string) => {
+    const field: unknown = Reflect.get(value, key);
+    return typeof field === "string" ? { [key]: field } : {};
+  };
+  return { ...text("project"), ...text("namespace") };
+}
+
+function prefixRequest(prefix: string | undefined): RunRequest | undefined {
+  return prefix === undefined ? undefined : { kind: "run", prefix };
 }

@@ -10,20 +10,20 @@ const shop = {
     { namespace: "", name: "OrderTests", methods: ["Ships"] },
   ],
 };
-const price = "shop|PriceTests";
-const order = "shop|OrderTests";
-const open = rowsOf([shop], new Set());
+const price = "shop|PriceTests|";
+const order = "shop|OrderTests|";
+const open = rowsOf({ projects: [shop], results: {}, pending: {} }, new Set());
 
 describe("move", () => {
   it.each([
-    { key: "ArrowDown", from: price, to: `${price}|Adds` },
-    { key: "ArrowUp", from: `${price}|Adds`, to: price },
+    { key: "ArrowDown", from: price, to: `${price}Adds|` },
+    { key: "ArrowUp", from: `${price}Adds|`, to: price },
     { key: "ArrowUp", from: price, to: price },
-    { key: "ArrowDown", from: `${order}|Ships`, to: `${order}|Ships` },
+    { key: "ArrowDown", from: `${order}Ships|`, to: `${order}Ships|` },
     { key: "Home", from: order, to: price },
-    { key: "End", from: price, to: `${order}|Ships` },
-    { key: "ArrowLeft", from: `${price}|Rounds`, to: price },
-    { key: "ArrowRight", from: price, to: `${price}|Adds` },
+    { key: "End", from: price, to: `${order}Ships|` },
+    { key: "ArrowLeft", from: `${price}Rounds|`, to: price },
+    { key: "ArrowRight", from: price, to: `${price}Adds|` },
     { key: "ArrowDown", from: undefined, to: price },
     { key: "ArrowDown", from: "gone", to: price },
   ])("$key from $from selects $to", ({ key, from, to }) => {
@@ -36,7 +36,9 @@ describe("move", () => {
     { key: "Enter", collapsed: [], to: { kind: "toggle", key: price } },
     { key: "a", collapsed: [], to: undefined },
   ])("$key on a section with collapsed $collapsed gives $to.kind", ({ key, collapsed, to }) => {
-    expect(move({ rows: rowsOf([shop], new Set(collapsed)), selected: price, key })).toEqual(to);
+    expect(
+      move({ rows: rowsOf({ projects: [shop], results: {}, pending: {} }, new Set(collapsed)), selected: price, key }),
+    ).toEqual(to);
   });
 
   it("does nothing in an empty list", () => {

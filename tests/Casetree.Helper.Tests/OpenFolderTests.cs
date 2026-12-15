@@ -1,19 +1,17 @@
-using System.Text.Json;
-
 namespace Casetree.Helper.Tests;
 
+// The run tests build the samples, which this class reads.
+[Collection(nameof(Runs))]
 public sealed class OpenFolderTests
 {
-    private static readonly string Samples = Path.GetFullPath(Path.Combine(RepoRoot(), "samples"));
-
     [Fact]
     public async Task Finds_every_NUnit_method_in_the_samples()
     {
-        var events = await HelperProcess.Open(Samples);
+        var events = await HelperProcess.Open(Samples.Path);
 
         Assert.Equal(["project", "loaded"], events.Select(e => e.Kind));
         Assert.Equal("NUnit.Sample", events[0].Project!.Name);
-        Assert.Equal(ExpectedMethods(), Methods(events[0].Project!));
+        Assert.Equal(Samples.NUnit().Select(test => test.Id).Distinct().Order(StringComparer.Ordinal), Methods(events[0].Project!));
     }
 
     [Fact]
@@ -67,18 +65,4 @@ public sealed class OpenFolderTests
     private static IEnumerable<string> Methods(TestProject project) => project.Classes
         .SelectMany(c => c.Methods.Select(method => $"{c.Namespace}.{c.Name}.{method}"))
         .Order(StringComparer.Ordinal);
-
-    private static List<string> ExpectedMethods()
-    {
-        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(Samples, "expected-tests.json")));
-        return json.RootElement.EnumerateArray()
-            .Where(test => test.GetProperty("project").GetString() == "NUnit.Sample")
-            .Select(test => $"{test.GetProperty("class").GetString()!.Split('(')[0]}.{test.GetProperty("method")}")
-            .Distinct()
-            .Order(StringComparer.Ordinal)
-            .ToList();
-    }
-
-    private static string RepoRoot([System.Runtime.CompilerServices.CallerFilePath] string path = "") =>
-        Path.Combine(Path.GetDirectoryName(path)!, "..", "..");
 }

@@ -1,13 +1,30 @@
-// The helper's Messages.cs mirrors HelperCommand, HelperEvent and the types in them.
+// The C# records in helper/Casetree.Helper/Messages.cs mirror the helper types.
 
-export interface HelperCommand {
-  kind: "open";
-  folder: string;
-}
+export type HelperCommand =
+  | { kind: "open"; folder: string }
+  | { kind: "run"; projects: TestProject[] } // only the classes and methods to run
+  | { kind: "stop" };
 
 export type HelperEvent =
-  // Replaces an earlier project with the same path.
-  { kind: "project"; project: TestProject } | { kind: "loaded" } | { kind: "problem"; message: string };
+  | { kind: "project"; project: TestProject } // replaces the project with the same path
+  | { kind: "loaded" }
+  | { kind: "problem"; message: string }
+  | { kind: "phase"; phase: RunPhase }
+  | ResultEvent
+  | { kind: "runProblem"; message: string }
+  | { kind: "finished" }; // exactly one for each run, also when it was stopped
+
+export interface ResultEvent {
+  kind: "result";
+  path: string; // of the project
+  className: string; // with its namespace
+  method: string;
+  status: "running" | Outcome;
+  duration: number; // in milliseconds, all finished cases together
+}
+
+export type RunPhase = "building" | "testing";
+export type Outcome = "passed" | "failed" | "skipped";
 
 export interface TestProject {
   path: string;
@@ -17,16 +34,32 @@ export interface TestProject {
 
 export interface TestClass {
   namespace: string;
-  // "Outer+Inner" for a nested class.
-  name: string;
-  methods: string[];
+  name: string; // "Outer+Inner" for a nested class
+  methods: string[]; // in source order, inherited methods included
+}
+
+export interface Result {
+  status: Outcome;
+  duration: number;
+}
+
+export interface TestsState {
+  kind: "tests";
+  loading: boolean;
+  problems: string[];
+  projects: TestProject[];
+  results: Record<string, Result>; // the latest result of each method, by key
+  pending: Record<string, "queued" | "running">; // by key
+  run: { phase: RunPhase; failed: boolean } | undefined;
+  runProblems: string[]; // from the latest run
+  canRepeat: boolean;
 }
 
 export type PanelState =
-  | { kind: "noFolder" }
-  | { kind: "untrusted" }
-  | { kind: "stopped"; message: string }
-  | { kind: "tests"; loading: boolean; problems: string[]; projects: TestProject[] };
+  { kind: "noFolder" } | { kind: "untrusted" } | { kind: "stopped"; message: string } | TestsState;
 
-// "trust" and "openFolder" open the matching VS Code dialog.
-export type PanelMessage = { kind: "ready" | "restart" | "trust" | "openFolder" };
+// The prefix selects every test whose key starts with it.
+export type RunRequest =
+  { kind: "run"; prefix: string } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
+
+export type PanelMessage = { kind: "ready" | "restart" | "trust" | "openFolder" } | RunRequest;
