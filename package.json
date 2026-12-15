@@ -112,7 +112,7 @@
     "quality:cs": "dotnet tool restore && dotnet code-ratchet",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:cs": "dotnet build Casetree.slnx && dotnet format Casetree.slnx --verify-no-changes --no-restore && dotnet test tests/Samples.Tests --no-build && dotnet test tests/Casetree.Helper.Tests --no-build --blame-hang-timeout 5m --blame-hang-dump-type none",
+    "check:cs": "dotnet build Casetree.slnx && dotnet format Casetree.slnx --verify-no-changes --no-restore && dotnet test tests/Samples.Tests --no-build && dotnet test tests/Casetree.Helper.Tests --no-build --blame-hang-timeout 5m --blame-hang-dump-type mini",
     "build": "npm run build:extension && npm run build:panel && npm run build:helper",
     "build:extension": "esbuild src/extension/main.ts --bundle --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.cjs",
     "build:panel": "esbuild src/panel/main.tsx --bundle --target=es2022 --format=iife --jsx=automatic --jsx-import-source=preact --minify --outfile=dist/panel.js",
