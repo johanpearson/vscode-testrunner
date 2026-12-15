@@ -33,6 +33,7 @@ export class Session {
     run: undefined,
     runProblems: [],
     canRepeat: false,
+    dataSources: [],
   };
   readonly locations = new Locations();
   private waiting: TestRequest[] = []; // asked for while the projects are loading
@@ -45,6 +46,7 @@ export class Session {
       case "project":
         state.projects = withProject(state.projects, event.project);
         this.locations.replace(event.project.path, event.locations);
+        state.dataSources = this.locations.dataSourceKeys();
         return this.markQueued(this.waiting.map((request) => this.testsOf(request)));
       case "loaded":
         return this.finishLoading();

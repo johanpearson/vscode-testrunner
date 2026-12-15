@@ -57,12 +57,13 @@ function isText(value: unknown): value is string {
 
 function isTestLocation(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  const { className, method, case: test, file, line, character } = value;
+  const { className, method, case: test, dataSource, file, line, character } = value;
   return (
     [className, file].every(isText) &&
     [line, character].every(isNumber) &&
-    (method === undefined || isText(method)) &&
-    (test === undefined || isCase(test))
+    optional(method, isText) &&
+    optional(test, isCase) &&
+    optional(dataSource, (value) => value === true)
   );
 }
 
@@ -72,6 +73,10 @@ function isCase(value: unknown): boolean {
   return (
     isText(name) && (fixture === undefined || isText(fixture)) && (occurrence === undefined || isNumber(occurrence))
   );
+}
+
+function optional(value: unknown, guard: (value: unknown) => boolean): boolean {
+  return value === undefined || guard(value);
 }
 
 function isNumber(value: unknown): value is number {

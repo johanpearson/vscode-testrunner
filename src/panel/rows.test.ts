@@ -19,9 +19,11 @@ const shop = project(
 
 const price = "/Shop.Tests.csproj|Shop.Tests.Pricing.PriceTests|";
 const order = "/Shop.Tests.csproj|Shop.Tests.Orders.OrderTests|";
-type Options = Partial<Pick<TestsState, "results" | "pending">> & { collapsed?: string[] };
-const rows = (projects: TestProject[], { collapsed = [], results = {}, pending = {} }: Options = {}) =>
-  rowsOf({ projects, results, pending }, new Set(collapsed));
+type Options = Partial<Pick<TestsState, "results" | "pending" | "dataSources">> & { collapsed?: string[] };
+const rows = (
+  projects: TestProject[],
+  { collapsed = [], results = {}, pending = {}, dataSources = [] }: Options = {},
+) => rowsOf({ projects, results, pending, dataSources }, new Set(collapsed));
 const open = rows([shop]);
 
 const counts = { total: 0, passed: 0, failed: 0, skipped: 0 };
@@ -32,6 +34,7 @@ const method = ({ section, name, title }: { section: string; name: string; title
   title,
   section,
   status: "notRun",
+  hasDataSource: false,
 });
 
 // A class whose one method has these cases.
@@ -109,6 +112,7 @@ describe("rowsOf", () => {
         section: "/P.csproj|Shop.Prices|",
         status: "notRun",
         together: false,
+        hasDataSource: false,
       },
       expect.objectContaining({ name: "Ten percent off", title: "Shop.Prices.Ten percent off" }),
       expect.objectContaining({ name: '("SEK",2) (1)', title: 'Shop.Prices("SEK",2).Adds(1)' }),
@@ -164,5 +168,16 @@ describe("rowsOf", () => {
     expect(rows([withCases(...twoCases)], { results })[0]).toMatchObject({
       counts: { total: 1, passed: 0, failed: 1, skipped: 0 },
     });
+  });
+});
+
+describe("rowsOf with data sources", () => {
+  it.each([
+    { owner: "a case", dataSources: [`${adds}|x|`], expected: [false, true, false] },
+    { owner: "the method", dataSources: [adds], expected: [true, true, true] },
+    { owner: "the class", dataSources: ["/P.csproj|Shop.Prices|"], expected: [true, true, true] },
+  ])("knows which rows have a data source when $owner has one", ({ dataSources, expected }) => {
+    const found = rows([withCases({ name: "x" }, { name: "y" })], { dataSources }).slice(1);
+    expect(found.map((row) => row.kind !== "section" && row.hasDataSource)).toEqual(expected);
   });
 });

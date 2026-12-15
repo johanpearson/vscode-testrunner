@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HelperEvent } from "../shared/messages.js";
+import type { HelperEvent, TestLocation } from "../shared/messages.js";
 import { parseHelperEvent } from "./events.js";
 
 const cases = [{ name: "Adds(1)" }, { name: "Adds(1)", fixture: '("SEK")', occurrence: 2 }];
@@ -14,10 +14,11 @@ const withCase = (item: Record<string, unknown>) =>
     project: { ...project, classes: [{ namespace: "", name: "T", methods: [{ name: "M", cases: [item] }] }] },
     locations: [],
   });
-const locations = [
+const locations: TestLocation[] = [
   { className: "Shop.OrderTests", file: "a.cs", line: 1, character: 4 },
   { className: "Shop.OrderTests", method: "Works", file: "a.cs", line: 3, character: 16 },
   { className: "Shop.OrderTests", method: "Adds", case: { name: "Adds(1)" }, file: "a.cs", line: 5, character: 4 },
+  { className: "Shop.OrderTests", method: "Fed", dataSource: true, file: "b.cs", line: 9, character: 4 },
 ];
 const result = { kind: "result", path: "a", className: "T", method: "M", status: "passed", duration: 1.5 } as const;
 
@@ -54,6 +55,10 @@ describe("parseHelperEvent", () => {
     [
       "a location with a case without a name",
       JSON.stringify({ kind: "project", project, locations: [{ ...locations[0], method: "M", case: {} }] }),
+    ],
+    [
+      "a location with a data source that is not true",
+      JSON.stringify({ kind: "project", project, locations: [{ ...locations[0], dataSource: false }] }),
     ],
     [
       "a location with a method that is not text",

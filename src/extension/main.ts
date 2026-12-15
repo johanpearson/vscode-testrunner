@@ -94,17 +94,15 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     if (location) await showSource(location);
   }
 
+  private async goToDataSource(context: unknown): Promise<void> {
+    const { key } = menuContextOf(context);
+    const location = key === undefined ? undefined : this.session?.locations.dataSource(key);
+    if (location) await showSource(location);
+  }
+
   commands(): vscode.Disposable[] {
-    const requests: Record<string, (context: MenuContext) => RunRequest | undefined> = {
-      runAll: () => ({ kind: "run", prefix: "" }),
-      runNamespace: ({ namespace }) => prefixRequest(namespace),
-      runProject: ({ project }) => prefixRequest(project),
-      rerunFailed: () => ({ kind: "rerunFailed" }),
-      repeatLast: () => ({ kind: "repeatLast" }),
-      stop: () => ({ kind: "stop" }),
-    };
     return [
-      ...Object.entries(requests).map(([name, request]) =>
+      ...Object.entries(runRequests).map(([name, request]) =>
         vscode.commands.registerCommand(`casetree.${name}`, (context: unknown) => {
           const wanted = request(menuContextOf(context));
           if (wanted) this.request(wanted);
@@ -112,6 +110,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       ),
       vscode.commands.registerCommand("casetree.run", () => this.pickAndRun()),
       vscode.commands.registerCommand("casetree.copyName", copyName),
+      vscode.commands.registerCommand("casetree.goToDataSource", (context: unknown) => this.goToDataSource(context)),
     ];
   }
 
@@ -167,8 +166,18 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   private readonly post = throttle(() => void this.view?.webview.postMessage(this.state), 100);
 }
 
+const runRequests: Record<string, (context: MenuContext) => RunRequest | undefined> = {
+  runAll: () => ({ kind: "run", prefix: "" }),
+  runNamespace: ({ namespace }) => prefixRequest(namespace),
+  runProject: ({ project }) => prefixRequest(project),
+  rerunFailed: () => ({ kind: "rerunFailed" }),
+  repeatLast: () => ({ kind: "repeatLast" }),
+  stop: () => ({ kind: "stop" }),
+};
+
 // What the row gives to a command from its context menu, see attributes.ts.
 interface MenuContext {
+  key?: string;
   project?: string;
   namespace?: string;
   fullName?: string;
@@ -181,7 +190,7 @@ function menuContextOf(value: unknown): MenuContext {
     const field: unknown = Reflect.get(value, key);
     return typeof field === "string" ? { [key]: field } : {};
   };
-  return { ...text("project"), ...text("namespace"), ...text("fullName") };
+  return { ...text("key"), ...text("project"), ...text("namespace"), ...text("fullName") };
 }
 
 async function copyName(context: unknown): Promise<void> {

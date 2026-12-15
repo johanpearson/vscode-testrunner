@@ -96,6 +96,15 @@ const states: { name: string; inputs: Inputs; expected: Partial<TestsState> }[] 
     inputs: [...loading, projectEvent(project("a", "Renamed"))],
     expected: { projects: [project("a", "Renamed"), b] },
   },
+  {
+    name: "lists the keys that have a data source",
+    inputs: [
+      projectEvent(a, [
+        { className: "Shop.Orders", method: "One", dataSource: true, file: "a.cs", line: 1, character: 0 },
+      ]),
+    ],
+    expected: { dataSources: [one] },
+  },
   { name: "stops loading", inputs: [{ kind: "loaded" }], expected: { loading: false } },
   {
     name: "lists a repeated problem once",

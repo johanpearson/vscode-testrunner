@@ -1,4 +1,4 @@
-import { caseKey, classKey, fullName, methodKey, namespaceKey, projectKey } from "../shared/keys.js";
+import { caseKey, classKey, fullName, methodKey, namespaceKey, prefixesOf, projectKey } from "../shared/keys.js";
 import { classTitle } from "../shared/title.js";
 import type { Case, Outcome, TestClass, TestMethod, TestProject, TestsState } from "../shared/messages.js";
 
@@ -24,6 +24,7 @@ export interface MethodRow {
   section: string;
   status: Status;
   duration?: number;
+  hasDataSource: boolean; // it, its method or its class
 }
 
 export interface CaseRow extends Omit<MethodRow, "kind"> {
@@ -34,11 +35,12 @@ export interface CaseRow extends Omit<MethodRow, "kind"> {
 
 export type Row = SectionRow | MethodRow | CaseRow;
 
-type Tests = Pick<TestsState, "projects" | "results" | "pending">;
+type Tests = Pick<TestsState, "projects" | "results" | "pending" | "dataSources">;
 
 // Where a method is, and the results it is shown with.
 interface Place {
   tests: Tests;
+  sources: ReadonlySet<string>;
   project: TestProject;
   testClass: TestClass;
 }
@@ -48,11 +50,12 @@ const outcomeOrder: Outcome[] = ["failed", "passed", "skipped"];
 const precedence: Status[] = ["running", "queued", ...outcomeOrder];
 
 export function rowsOf(tests: Tests, collapsed: ReadonlySet<string>): Row[] {
+  const sources = new Set(tests.dataSources);
   return tests.projects.flatMap((project) => {
     const shared = sharedNamespace(project.classes);
     return project.classes.flatMap((testClass) => {
       const key = classKey(project, testClass);
-      const methods = testClass.methods.map((method) => methodRows({ tests, project, testClass }, method));
+      const methods = testClass.methods.map((method) => methodRows({ tests, sources, project, testClass }, method));
       const open = !collapsed.has(key);
       const section: Row = {
         kind: "section",
@@ -73,7 +76,7 @@ export function rowsOf(tests: Tests, collapsed: ReadonlySet<string>): Row[] {
 
 // A method and its cases. A method without cases has itself as its only part.
 function methodRows(place: Place, method: TestMethod) {
-  const { tests, project, testClass } = place;
+  const { tests, sources, project, testClass } = place;
   const key = methodKey(project, testClass, method.name);
   const repeated = repeatedNames(method.cases);
   const cases = method.cases.map((test) => caseRow(place, method, test, repeated));
@@ -87,13 +90,19 @@ function methodRows(place: Place, method: TestMethod) {
     section: classKey(project, testClass),
     ...(durations.length > 0 && { duration: durations.reduce((sum, duration) => sum + duration, 0) }),
     status: tests.pending[key] ?? combined(parts.map(({ status }) => status)),
+    hasDataSource: hasDataSource(sources, key),
   };
   // Sections count finished results only, also while a test runs again.
   const outcomes = parts.map(({ key: part }) => tests.results[part]?.status);
   return { outcome: outcomeOrder.find((outcome) => outcomes.includes(outcome)), rows: [row, ...cases] };
 }
 
-function caseRow({ tests, project, testClass }: Place, method: TestMethod, test: Case, repeated: Set<string>): CaseRow {
+function caseRow(
+  { tests, sources, project, testClass }: Place,
+  method: TestMethod,
+  test: Case,
+  repeated: Set<string>,
+): CaseRow {
   const key = caseKey(project, testClass, method.name, test);
   const rest =
     test.name === method.name
@@ -110,7 +119,12 @@ function caseRow({ tests, project, testClass }: Place, method: TestMethod, test:
     section: classKey(project, testClass),
     ...resultOf(tests, key),
     together: repeated.has(nameOf(test)),
+    hasDataSource: hasDataSource(sources, key),
   };
+}
+
+function hasDataSource(sources: ReadonlySet<string>, key: string): boolean {
+  return prefixesOf(key).some((prefix) => sources.has(prefix));
 }
 
 // The fixtures and names that more than one case has. A method can have thousands of cases, so they are counted once.

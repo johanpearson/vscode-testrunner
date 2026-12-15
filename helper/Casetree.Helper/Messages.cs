@@ -81,13 +81,15 @@ internal sealed record Case(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Occurrence = null);
 
 // The line and character count from zero. Method is null for the class itself, and Case for a method.
+// A data source location is where the cases of the class, method or case are written.
 internal sealed record TestLocation(
     string ClassName,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Method,
     string File,
     int Line,
     int Character,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Case? Case = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Case? Case = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool DataSource = false);
 
 internal static class Json
 {

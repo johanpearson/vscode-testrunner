@@ -25,7 +25,9 @@ export function attributesOf(row: Row) {
         "data-vscode-context": JSON.stringify({
           webviewSection: "test",
           preventDefaultContextMenuItems: true,
+          key: row.key,
           fullName: row.title,
+          hasDataSource: row.hasDataSource,
         }),
       };
 }

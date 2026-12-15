@@ -82,6 +82,11 @@
         "command": "casetree.copyName",
         "title": "Copy Name",
         "category": "Casetree"
+      },
+      {
+        "command": "casetree.goToDataSource",
+        "title": "Go to Data Source",
+        "category": "Casetree"
       }
     ],
     "menus": {
@@ -100,6 +105,11 @@
           "command": "casetree.copyName",
           "group": "copy@1",
           "when": "webviewId == 'casetree.panel' && webviewSection == 'test'"
+        },
+        {
+          "command": "casetree.goToDataSource",
+          "group": "navigation@1",
+          "when": "webviewId == 'casetree.panel' && webviewSection == 'test' && hasDataSource"
         }
       ],
       "commandPalette": [
@@ -113,6 +123,10 @@
         },
         {
           "command": "casetree.copyName",
+          "when": "false"
+        },
+        {
+          "command": "casetree.goToDataSource",
           "when": "false"
         }
       ]

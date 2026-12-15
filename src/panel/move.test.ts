@@ -18,7 +18,9 @@ const shop = {
 const price = "shop|PriceTests|";
 const order = "shop|OrderTests|";
 const rounds1 = `${price}Rounds||Rounds(1)|`;
-const open = rowsOf({ projects: [shop], results: {}, pending: {} }, new Set());
+const rowsWith = (collapsed: string[]) =>
+  rowsOf({ projects: [shop], results: {}, pending: {}, dataSources: [] }, new Set(collapsed));
+const open = rowsWith([]);
 
 describe("move", () => {
   it.each([
@@ -45,7 +47,11 @@ describe("move", () => {
     { key: "a", collapsed: [], to: undefined },
   ])("$key on a section with collapsed $collapsed gives $to.kind", ({ key, collapsed, to }) => {
     expect(
-      move({ rows: rowsOf({ projects: [shop], results: {}, pending: {} }, new Set(collapsed)), selected: price, key }),
+      move({
+        rows: rowsWith(collapsed),
+        selected: price,
+        key,
+      }),
     ).toEqual(to);
   });
 
