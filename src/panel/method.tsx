@@ -1,14 +1,22 @@
+import { togetherText } from "./attributes.js";
 import { formatDuration } from "./duration.js";
 import { Icon } from "./icon.js";
-import type { MethodRow } from "./rows.js";
+import type { CaseRow, MethodRow } from "./rows.js";
 
-export function Method({ name, status, duration }: MethodRow) {
+// A method, or one of its cases. Hovering the name shows the full name.
+export function Method(row: MethodRow | CaseRow) {
+  const { name, title, status, duration } = row;
   return (
     <>
       <Icon name={status} className={`status ${status}`} />
-      <span class="name" title={name}>
+      <span class="name" title={title}>
         {name}
       </span>
+      {row.kind === "case" && row.together && (
+        <span class="note" title={`VSTest ${togetherText}`}>
+          together
+        </span>
+      )}
       {duration !== undefined && <span class="duration">{formatDuration(duration)}</span>}
     </>
   );

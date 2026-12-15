@@ -111,6 +111,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
         }),
       ),
       vscode.commands.registerCommand("casetree.run", () => this.pickAndRun()),
+      vscode.commands.registerCommand("casetree.copyName", copyName),
     ];
   }
 
@@ -170,6 +171,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 interface MenuContext {
   project?: string;
   namespace?: string;
+  fullName?: string;
 }
 
 // VS Code gives a command any argument, so it is checked here.
@@ -179,7 +181,12 @@ function menuContextOf(value: unknown): MenuContext {
     const field: unknown = Reflect.get(value, key);
     return typeof field === "string" ? { [key]: field } : {};
   };
-  return { ...text("project"), ...text("namespace") };
+  return { ...text("project"), ...text("namespace"), ...text("fullName") };
+}
+
+async function copyName(context: unknown): Promise<void> {
+  const { fullName } = menuContextOf(context);
+  if (fullName !== undefined) await vscode.env.clipboard.writeText(fullName);
 }
 
 function prefixRequest(prefix: string | undefined): RunRequest | undefined {

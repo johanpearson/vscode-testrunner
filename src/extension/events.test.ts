@@ -2,10 +2,22 @@ import { describe, expect, it } from "vitest";
 import type { HelperEvent } from "../shared/messages.js";
 import { parseHelperEvent } from "./events.js";
 
-const project = { path: "a", name: "A", classes: [{ namespace: "Shop", name: "OrderTests", methods: ["Works"] }] };
+const cases = [{ name: "Adds(1)" }, { name: "Adds(1)", fixture: '("SEK")', occurrence: 2 }];
+const methods = [
+  { name: "Works", cases: [] },
+  { name: "Adds", cases },
+];
+const project = { path: "a", name: "A", classes: [{ namespace: "Shop", name: "OrderTests", methods }] };
+const withCase = (item: Record<string, unknown>) =>
+  JSON.stringify({
+    kind: "project",
+    project: { ...project, classes: [{ namespace: "", name: "T", methods: [{ name: "M", cases: [item] }] }] },
+    locations: [],
+  });
 const locations = [
   { className: "Shop.OrderTests", file: "a.cs", line: 1, character: 4 },
   { className: "Shop.OrderTests", method: "Works", file: "a.cs", line: 3, character: 16 },
+  { className: "Shop.OrderTests", method: "Adds", case: { name: "Adds(1)" }, file: "a.cs", line: 5, character: 4 },
 ];
 const result = { kind: "result", path: "a", className: "T", method: "M", status: "passed", duration: 1.5 } as const;
 
@@ -16,6 +28,7 @@ describe("parseHelperEvent", () => {
     { kind: "problem", message: "no" },
     { kind: "phase", phase: "testing" },
     result,
+    { ...result, case: { name: "M(1)", fixture: "(2)", occurrence: 2 } },
     { kind: "runProblem", message: "no" },
     { kind: "finished" },
   ])("reads a $kind event", (event) => {
@@ -31,6 +44,7 @@ describe("parseHelperEvent", () => {
     ["a result without a status", JSON.stringify({ ...result, status: undefined })],
     ["a result with a status that does not exist", JSON.stringify({ ...result, status: "lost" })],
     ["a result with a duration that is not a number", JSON.stringify({ ...result, duration: "1" })],
+    ["a result with a case without a name", JSON.stringify({ ...result, case: { fixture: "(1)" } })],
     ["a project without classes", '{"kind":"project","project":{"path":"a","name":"a"},"locations":[]}'],
     ["a project without locations", JSON.stringify({ kind: "project", project })],
     [
@@ -38,13 +52,20 @@ describe("parseHelperEvent", () => {
       JSON.stringify({ kind: "project", project, locations: [{ className: "T", file: "a.cs", character: 0 }] }),
     ],
     [
+      "a location with a case without a name",
+      JSON.stringify({ kind: "project", project, locations: [{ ...locations[0], method: "M", case: {} }] }),
+    ],
+    [
       "a location with a method that is not text",
       JSON.stringify({ kind: "project", project, locations: [{ ...locations[0], method: 1 }] }),
     ],
     [
-      "a method that is not text",
-      '{"kind":"project","project":{"path":"a","name":"a","classes":[{"namespace":"","name":"T","methods":[1]}]},"locations":[]}',
+      "a method without cases",
+      '{"kind":"project","project":{"path":"a","name":"a","classes":[{"namespace":"","name":"T","methods":[{"name":"M"}]}]},"locations":[]}',
     ],
+    ["a case without a name", withCase({ fixture: "(1)" })],
+    ["a case with a fixture that is not text", withCase({ name: "M", fixture: 1 })],
+    ["a case with an occurrence that is not a number", withCase({ name: "M", occurrence: "2" })],
   ])("turns %s into a problem", (_, line) => {
     expect(parseHelperEvent(line)).toEqual({
       kind: "problem",

@@ -1,19 +1,22 @@
 import { describe, expect, it } from "vitest";
 import type {
+  Case,
   HelperCommand,
   HelperEvent,
   Outcome,
   RunRequest,
   TestLocation,
+  TestMethod,
   TestProject,
   TestsState,
 } from "../shared/messages.js";
+import { plain } from "../shared/plain.js";
 import { Session } from "./session.js";
 
 const project = (path: string, ...methods: string[]): TestProject => ({
   path,
   name: path,
-  classes: [{ namespace: "Shop", name: "Orders", methods }],
+  classes: [{ namespace: "Shop", name: "Orders", methods: plain(...methods) }],
 });
 const a = project("a", "One", "Two");
 const b = project("b", "Three");
@@ -26,6 +29,31 @@ const projectEvent = (item: TestProject, locations: TestLocation[] = []): Helper
 });
 const loading: HelperEvent[] = [a, b].map((item) => projectEvent(item));
 const loaded: HelperEvent[] = [...loading, { kind: "loaded" }];
+
+// A method with cases, two of them with the same name, beside a plain test.
+const adds1: Case = { name: "Adds(1)" };
+const adds2: Case = { name: "Adds(2)" };
+const same: Case = { name: "Same" };
+const same2: Case = { name: "Same", occurrence: 2 };
+const adds = (...cases: Case[]): TestMethod => ({ name: "Adds", cases });
+const orders = (...methods: TestMethod[]): TestProject => ({
+  path: "c",
+  name: "c",
+  classes: [{ namespace: "Shop", name: "Orders", methods }],
+});
+const c = orders(adds(adds1, adds2, same, same2), ...plain("Ships"));
+const withCases: HelperEvent[] = [projectEvent(c), { kind: "loaded" }];
+const caseKey = (key: string) => `c|Shop.Orders|Adds||${key}|`;
+const ships = "c|Shop.Orders|Ships|";
+const caseResult = (test: Case, status: "running" | Outcome): HelperEvent => ({
+  kind: "result",
+  path: "c",
+  className: "Shop.Orders",
+  method: "Adds",
+  case: test,
+  status,
+  duration: 2,
+});
 const finished: HelperEvent = { kind: "finished" };
 const runAll: RunRequest = { kind: "run", prefix: "" };
 const run = (prefix: string): RunRequest => ({ kind: "run", prefix });
@@ -129,6 +157,23 @@ const states: { name: string; inputs: Inputs; expected: Partial<TestsState> }[] 
     expected: { run: undefined, pending: { [one]: "queued", [two]: "queued", [three]: "queued" } },
   },
   {
+    name: "keeps the result of each case, also of a repeated name",
+    inputs: [
+      ...withCases,
+      runAll,
+      caseResult(same, "passed"),
+      caseResult(same2, "failed"),
+      caseResult(adds2, "running"),
+    ],
+    expected: {
+      results: {
+        [caseKey("Same")]: { status: "passed", duration: 2 },
+        [caseKey("Same#2")]: { status: "failed", duration: 2 },
+      },
+      pending: { [caseKey("Adds(1)")]: "queued", [caseKey("Adds(2)")]: "running", [ships]: "queued" },
+    },
+  },
+  {
     name: "shows a queued run",
     inputs: [...loaded, run("a|"), run(one), result("One", "passed"), finished],
     expected: { run: { phase: "building", failed: false }, pending: { [one]: "queued" } },
@@ -185,6 +230,41 @@ const commands: { name: string; inputs: Inputs; sent: HelperCommand[] }[] = [
     sent: [runs(a, b), runs(a), runs(project("a", "Two"))],
   },
   { name: "has no run to repeat", inputs: [...loaded, { kind: "repeatLast" }], sent: [] },
+  {
+    name: "repeats a method with the cases it got since",
+    inputs: [
+      projectEvent(orders(adds())),
+      { kind: "loaded" },
+      run("c|"),
+      finished,
+      projectEvent(c),
+      { kind: "repeatLast" },
+    ],
+    sent: [runs(orders(adds())), runs(orders(adds()))],
+  },
+  {
+    name: "runs a method with all its cases",
+    inputs: [...withCases, run("c|Shop.Orders|Adds|")],
+    sent: [runs(orders(adds()))],
+  },
+  { name: "runs one case", inputs: [...withCases, run(caseKey("Adds(2)"))], sent: [runs(orders(adds(adds2)))] },
+  {
+    name: "runs one of the cases with the same name",
+    inputs: [...withCases, run(caseKey("Same#2"))],
+    sent: [runs(orders(adds(same2)))],
+  },
+  {
+    name: "reruns failed cases",
+    inputs: [
+      ...withCases,
+      runAll,
+      caseResult(adds1, "failed"),
+      caseResult(same, "failed"),
+      finished,
+      { kind: "rerunFailed" },
+    ],
+    sent: [runs(orders(adds(), ...plain("Ships"))), runs(orders(adds(adds1, same)))],
+  },
 ];
 
 describe("Session", () => {

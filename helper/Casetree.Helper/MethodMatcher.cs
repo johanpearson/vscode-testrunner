@@ -3,19 +3,19 @@ namespace Casetree.Helper;
 /// <summary>What a test engine tells about a test. The fixture can have arguments or a name of its own.</summary>
 internal sealed record EngineTest(string Fixture, string? DeclaringClass, string Method);
 
-internal sealed record TestMethod(string Path, string ClassName, string Name);
+internal sealed record MethodId(string Path, string ClassName, string Name);
 
 /// <summary>Finds the method in the source that a test from the engine belongs to.</summary>
 internal sealed class MethodMatcher(TestProject project)
 {
     private readonly ILookup<string, TestClass> classes = project.Classes.ToLookup(test => Key(test.FullName));
 
-    public TestMethod? Find(EngineTest test)
+    public MethodId? Find(EngineTest test)
     {
         // The declaring class of an inherited test is the base class, so it is only used when the fixture is unknown.
         var fixture = classes[Key(test.Fixture)].Concat(classes[Key(test.DeclaringClass ?? "")]).FirstOrDefault();
-        return fixture is not null && fixture.Methods.Contains(test.Method)
-            ? new TestMethod(project.Path, fixture.FullName, test.Method)
+        return fixture is not null && fixture.Methods.Any(method => method.Name == test.Method)
+            ? new MethodId(project.Path, fixture.FullName, test.Method)
             : null;
     }
 

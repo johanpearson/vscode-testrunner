@@ -1,11 +1,12 @@
 import { expect, it } from "vitest";
+import { plain } from "../shared/plain.js";
 import { partsOf } from "./parts.js";
 
 it("offers every part of the tree once", () => {
   const classes = [
-    { namespace: "Shop", name: "Orders", methods: ["Ships"] },
-    { namespace: "Shop", name: "Outer+Inner", methods: ["Ships"] },
-    { namespace: "", name: "Loose", methods: ["Works"] },
+    { namespace: "Shop", name: "Orders", methods: plain("Ships") },
+    { namespace: "Shop", name: "Outer+Inner", methods: plain("Ships") },
+    { namespace: "", name: "Loose", methods: plain("Works") },
   ];
   expect(partsOf([{ path: "/P.csproj", name: "P", classes }])).toEqual([
     { label: "P", description: "project", prefix: "/P.csproj|" },
