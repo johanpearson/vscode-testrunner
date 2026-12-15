@@ -1,5 +1,7 @@
 namespace Casetree.Helper.Tests;
 
+// The run tests build the samples, which this class reads.
+[Collection(nameof(Runs))]
 public sealed class OpenFolderTests
 {
     [Fact]
