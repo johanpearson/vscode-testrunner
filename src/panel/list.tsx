@@ -13,7 +13,7 @@ export interface ListProps {
   collapsed: string[];
   saveCollapsed: (keys: string[]) => void;
   selected: string | undefined;
-  select: (key: string) => void;
+  select: (key: string | undefined) => void;
 }
 
 export function TestList({ tests, run, open, collapsed: saved, saveCollapsed, selected, select }: ListProps) {
@@ -39,12 +39,7 @@ export function TestList({ tests, run, open, collapsed: saved, saveCollapsed, se
     setCollapsed(next);
     saveCollapsed([...next]);
   };
-  const actions: Record<Action["kind"], (key: string) => void> = { select: () => undefined, toggle, open };
-  const act = (action: Action | undefined) => {
-    if (!action) return;
-    select(action.key);
-    actions[action.kind](action.key);
-  };
+  const act = actor({ select, toggle, open });
 
   const onKeyDown = (event: KeyboardEvent) => {
     const action = move({ rows, selected, key: event.key });
@@ -60,6 +55,7 @@ export function TestList({ tests, run, open, collapsed: saved, saveCollapsed, se
       tabIndex={0}
       aria-activedescendant={selectedId}
       onKeyDown={onKeyDown}
+      onClick={clearOnBackground(select)}
     >
       {sections.map((section) => (
         <div key={section[0]?.row.key} role="none">
@@ -78,6 +74,28 @@ export function TestList({ tests, run, open, collapsed: saved, saveCollapsed, se
     </div>
   );
 }
+
+interface Handlers {
+  select: ListProps["select"];
+  toggle: (key: string) => void;
+  open: (key: string) => void;
+}
+
+// Each action selects its row first, and "clear" leaves none selected.
+function actor({ select, toggle, open }: Handlers) {
+  const actions = { select: () => undefined, toggle, open };
+  return (action: Action | undefined) => {
+    if (action?.kind === "clear") return select(undefined);
+    if (!action) return;
+    select(action.key);
+    actions[action.kind](action.key);
+  };
+}
+
+// A click below the rows clears the selection, to show the totals of all tests.
+const clearOnBackground = (select: ListProps["select"]) => (event: MouseEvent) => {
+  if (event.target === event.currentTarget) select(undefined);
+};
 
 // The closed section that holds the row, if any. A section itself is never in a closed section.
 function closedSectionOf(collapsed: ReadonlySet<string>, selected: string | undefined): string | undefined {

@@ -416,6 +416,28 @@ The user accepted this design on 2026-12-15, see the comment on #17. It is the f
 - Above 2,000 × 2,000 cells, lines are shown as all changed and characters are not marked, so a huge value cannot keep the panel busy. The diff is computed again only when the message or status changes.
 - The spec reviewer found that a Windows path such as `"C:\\temp\\new"` was split at `\n`, that a custom `Expected:` line was paired with the framework's actual value, and that the size guard marked every character. All three are fixed and tested.
 
+### Layout and totals (part 2, second PR)
+
+The user accepted this sketch on 2026-12-15, before the work started.
+
+| State                            | Owner                                       | Others                                                             |
+| -------------------------------- | ------------------------------------------- | ------------------------------------------------------------------ |
+| Collapsed keys and the two sizes | `main.tsx`, through `savedOf` in `saved.ts` | `App` keeps them in `layout` and saves each change                 |
+| Below or beside                  | `useBeside` in `app.tsx`, `matchMedia`      | The CSS uses the same 600 px in a media query                      |
+| The selection, now also empty    | `App`                                       | Escape, which `move` turns into `clear`, or a click below the rows |
+
+- `Saved` is `{ collapsed, below, beside }`. The sizes are the details' share of the panel, between 0.2 and 0.8. The state of the panel before this change, a plain array of collapsed keys, still reads as `collapsed`.
+- `keyResize` and `dragResize` in `resize.ts` hold the splitter's rules: 10 px per arrow key, Home and End go to the limits. `Splitter` is a focusable `role="separator"` with pointer capture.
+- With no row selected, `AllTests` shows `summaryOf` with the empty prefix: the latest result of every test, under "All tests". Without any test it keeps the hint.
+- `arcsOf` in `ring.ts` gives the arcs in the order passed, failed, skipped, not run. `Ring` draws them as SVG circles with `stroke-dasharray`, hidden from screen readers because the counts are text.
+- The tree has `user-select: none` (#48). The details area keeps normal selection.
+
+Changes made during the work, accepted by the user on 2026-12-15 when they asked for the PR:
+
+- `AllTests`, `Ring` and `Splitter` each have a file of their own with one caller. code-ratchet's `unrelated-groups` rule counts two components in one file that do not call each other as two groups.
+- The spec reviewer found that Home set the separator's value to its maximum, that a drag selected text in the details, and that a class without tests drew no ring at all. The value is now the separator's position, the drag calls `preventDefault`, and the ring has a track circle.
+- A click below the rows clears the selection only when the list has empty space below them. When the rows fill the list, Escape is the way.
+
 ### Limits
 
 - The values are what the framework printed, which it may have shortened. Only the frameworks' own English labels are found.

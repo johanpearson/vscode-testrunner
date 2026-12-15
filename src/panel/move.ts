@@ -1,9 +1,7 @@
 import type { CaseRow, MethodRow, Row } from "./rows.js";
 
-export interface Action {
-  kind: "select" | "toggle" | "open";
-  key: string;
-}
+// "clear" leaves no row selected.
+export type Action = { kind: "select" | "toggle" | "open"; key: string } | { kind: "clear" };
 
 interface KeyPress {
   rows: Row[];
@@ -32,10 +30,16 @@ export function move({ rows, selected, key }: KeyPress): Action | undefined {
 
 const parentOf = (row: MethodRow | CaseRow): string => (row.kind === "case" ? row.method : row.section);
 
+const ownActions = new Map<string, (row: Row) => Action>([
+  ["Enter", (row) => ({ kind: "open", key: row.key })],
+  ["Escape", () => ({ kind: "clear" })],
+]);
+
 // What a key does to the selected row itself, before it moves the selection.
 function ownAction(row: Row | undefined, key: string): Action | undefined {
   if (!row) return undefined;
-  if (key === "Enter") return { kind: "open", key: row.key };
+  const own = ownActions.get(key);
+  if (own) return own(row);
   if (row.kind !== "section") return key === "ArrowLeft" ? { kind: "select", key: parentOf(row) } : undefined;
   return key === (row.open ? "ArrowLeft" : "ArrowRight") ? { kind: "toggle", key: row.key } : undefined;
 }
