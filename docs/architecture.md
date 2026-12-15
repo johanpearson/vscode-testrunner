@@ -205,6 +205,7 @@ Every key ends with `|`, so one `startsWith` selects any part of the tree:
 - `Session` changes its state in place. Copying it for every result would be slow with thousands of tests.
 - The host sends the whole state to the panel at most every 100 ms.
 - Stop sends `stop`. The helper ends the build or the VSTest session, which also ends the test processes, and then sends `finished`.
+- On macOS and Linux, the helper reads its commands from a copy of its standard input and makes standard input itself empty. Test processes inherit it, and a test that reads it would otherwise take the commands.
 - When the extension shuts down, it closes the helper's input. The helper then stops the active run the same way and exits. If it has not exited after 5 seconds, the host ends it.
 
 ### Measurements
