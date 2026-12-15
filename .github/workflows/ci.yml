@@ -50,10 +50,8 @@ jobs:
       - run: dotnet restore samples/Samples.slnx
       # A test that hangs is named in the log and ends the run, instead of running until the job is cancelled.
       - run: dotnet test tests/Casetree.Helper.Tests --blame-hang-timeout 5m --blame-hang-dump-type none --logger "console;verbosity=normal"
-        if: runner.os != 'macOS'
+        timeout-minutes: 20
       # shortcut: diagnoses a hang that only macOS has, remove when it is fixed (#7)
-      - run: dotnet test tests/Casetree.Helper.Tests --filter "FullyQualifiedName~Runs_only_the_selected_methods" --logger "console;verbosity=normal"
-        if: runner.os == 'macOS'
       - run: ps -axo pid,ppid,etime,command | grep -iE "dotnet|testhost|vstest|msbuild|Casetree" | grep -v grep || true
         if: always() && runner.os == 'macOS'
       - run: npm run smoke
