@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Security;
 using System.Text.RegularExpressions;
@@ -73,10 +74,26 @@ internal sealed class Builder(string folder)
         };
         using var process = Process.Start(start)!;
         await using var stopping = stop.Register(() => process.Kill(entireProcessTree: true));
-        var output = await Task.WhenAll(
-            process.StandardOutput.ReadToEndAsync(stop),
-            process.StandardError.ReadToEndAsync(stop));
+        var lines = new ConcurrentQueue<string>();
+        var readers = Task.WhenAll(Collect(process.StandardOutput, lines), Collect(process.StandardError, lines));
         await process.WaitForExitAsync(stop);
-        return [.. string.Concat(output).Split('\n').Select(line => line.TrimEnd())];
+        // Build servers that dotnet starts can keep its output open after it exits, so the end of it never comes.
+        await Task.WhenAny(readers, Task.Delay(TimeSpan.FromSeconds(1), stop));
+        return [.. lines];
+    }
+
+    private static async Task Collect(StreamReader reader, ConcurrentQueue<string> lines)
+    {
+        try
+        {
+            while (await reader.ReadLineAsync() is { } line)
+            {
+                lines.Enqueue(line.TrimEnd());
+            }
+        }
+        catch (Exception error) when (error is ObjectDisposedException or IOException)
+        {
+            // The process was disposed while a build server still had its output open.
+        }
     }
 }
