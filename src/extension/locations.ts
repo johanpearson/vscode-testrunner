@@ -29,8 +29,9 @@ export class Locations {
   edit(file: string, edits: readonly Edit[]): void {
     // Each range is in the text before all edits, so the last one in the file is applied first.
     const lastFirst = edits.toSorted((a, b) => compare(b.range.start, a.range.start));
+    const edited = sameFile(file);
     for (const [key, location] of this.byKey) {
-      if (location.file !== sameFile(file)) continue;
+      if (location.file !== edited) continue;
       this.byKey.set(key, { file: location.file, ...lastFirst.reduce(moved, location) });
     }
   }
