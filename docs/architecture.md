@@ -59,6 +59,8 @@ src/
     ├── *.tsx               # Preact components
     ├── notice.ts           # noticeOf, what to say when there is nothing to list
     ├── rows.ts             # rowsOf
+    ├── attributes.ts       # what a screen reader says about a row, and its context menu
+    ├── duration.ts         # formatDuration
     └── move.ts             # move, what a key does
 smoke/                      # starts a real VS Code on the sample solution
 ```
@@ -192,16 +194,18 @@ Every key ends with `|`, so one `startsWith` selects any part of the tree:
 - The host sends the next run when the helper reports `loaded` or `finished`. The helper therefore never has two jobs.
 - Stop ends the current run and clears the queue. A test that did not finish keeps its previous result.
 - All selected projects are built together. Projects that fail to build are shown in a banner, and the others still run.
+- Each project is restored on its own, one at a time, so that a failed restore stops only that project. The build log is read from a UTF-8 file, because the console cannot show every path.
 - A method is failed as soon as one case fails. It is passed or skipped when all its cases have finished, in every target framework. It is skipped only if every case was. Its duration is the sum of its cases.
 - The class comes from the fixture name without arguments. If that is not a known class, for example because of `[TestFixture(TestName = "x")]`, it is the class that declares the method. Generic classes are compared by name and number of type parameters, because the source says `Box<T>` and the engine says `Box<Int32>`.
 - New NUnit adapters report the declaring class and the method. Older ones report only a name, a source file and a line. The helper then reads the class and method from that line. The file was just built, so the line is correct.
 - Results are never looked up by VSTest ID, because tests of different methods can have the same one.
 - A project that cannot start a test process, such as a library with tests, is left out and named. VSTest would otherwise run nothing at all.
 - An `[Explicit]` test runs only when nothing else is selected. This is how NUnit works.
-- A selected method that the engine does not list is named in the problems. It is never silently left out.
+- A selected method that the engine does not list is named in the problems. It is never silently left out. The same goes for a project that the helper has not loaded.
 - `Session` changes its state in place. Copying it for every result would be slow with thousands of tests.
 - The host sends the whole state to the panel at most every 100 ms.
-- To stop, the host closes the helper's input. The helper then ends the build and the tests before it exits.
+- Stop sends `stop`. The helper ends the build or the VSTest session, which also ends the test processes, and then sends `finished`.
+- When the extension shuts down, it closes the helper's input. The helper then stops the active run the same way and exits. If it has not exited after 5 seconds, the host ends it.
 
 ### Measurements
 

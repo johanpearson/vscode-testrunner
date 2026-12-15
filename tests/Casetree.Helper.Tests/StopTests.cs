@@ -49,6 +49,25 @@ public sealed class StopTests
     }
 
     [Fact]
+    public async Task Keeps_its_commands_from_a_test_that_reads_input()
+    {
+        using var folder = new TestFolder();
+        folder.AddRunnableProject("A", """
+            class Tests
+            {
+                [Test] public void Reads() => Assert.That(Console.In.ReadLine(), Is.Null.Or.Empty);
+            }
+            """);
+        using var helper = HelperProcess.Start();
+        await helper.Start(await helper.Load(folder.Path));
+        await helper.Read(until: "result");
+
+        var events = await helper.Send(new { kind = "stop" }, until: "finished");
+
+        Assert.DoesNotContain("Tests.Reads failed", events.Statuses());
+    }
+
+    [Fact]
     public async Task Shows_which_test_is_running()
     {
         using var folder = new TestFolder();

@@ -1,4 +1,5 @@
 import { classKey, methodKey, namespaceKey, projectKey } from "../shared/keys.js";
+import { classTitle } from "../shared/title.js";
 import type { Outcome, TestClass, TestProject, TestsState } from "../shared/messages.js";
 
 export type Status = "notRun" | "queued" | "running" | Outcome;
@@ -38,7 +39,7 @@ export function rowsOf(tests: Tests, collapsed: ReadonlySet<string>): Row[] {
       const section: Row = {
         kind: "section",
         key,
-        title: testClass.name.replaceAll("+", "."),
+        title: classTitle(testClass),
         location: [project.name, partsOf(testClass.namespace).slice(shared.length).join(".")]
           .filter(Boolean)
           .join(" / "),

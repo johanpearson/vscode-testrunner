@@ -73,6 +73,15 @@ public sealed class RunTests
     }
 
     [Fact]
+    public async Task Runs_a_project_in_a_folder_with_letters_outside_ASCII()
+    {
+        using var folder = new TestFolder();
+        folder.AddRunnableProject("Ünï/Prüfung", "class Tests { [Test] public void Works() { } }");
+
+        Assert.Equal(["Tests.Works passed"], (await folder.Run()).Statuses());
+    }
+
+    [Fact]
     public async Task Combines_the_results_of_every_target_framework()
     {
         using var folder = new TestFolder();

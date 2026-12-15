@@ -4,10 +4,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Casetree.Helper;
 
+internal sealed record SourceMethod(FileLinePositionSpan Lines, string ClassName, string Method);
+
 /// <summary>Finds the method at a line in a source file. The files were just built, so the lines are correct.</summary>
 internal sealed class SourceMethods
 {
-    private readonly Dictionary<string, List<(FileLinePositionSpan Lines, string ClassName, string Method)>> files = [];
+    private readonly Dictionary<string, List<SourceMethod>> files = [];
 
     public (string ClassName, string Method)? At(string? file, int line)
     {
@@ -28,13 +30,13 @@ internal sealed class SourceMethods
         return found is [var only] ? (only.ClassName, only.Method) : null;
     }
 
-    private static List<(FileLinePositionSpan Lines, string ClassName, string Method)> Read(string file)
+    private static List<SourceMethod> Read(string file)
     {
         var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file));
         return
         [
             .. tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()
-                .Select(method => (tree.GetLineSpan(method.Span), ClassName(method), method.Identifier.ValueText)),
+                .Select(method => new SourceMethod(tree.GetLineSpan(method.Span), ClassName(method), method.Identifier.ValueText)),
         ];
     }
 

@@ -13,6 +13,17 @@ public sealed class RunProblemTests
     }
 
     [Fact]
+    public async Task Runs_the_other_projects_when_one_cannot_be_restored()
+    {
+        var events = await RunBesideGoodProject(
+            "Unrestorable",
+            "class Tests { [Test] public void Works() { } }",
+            """<PackageReference Include="Casetree.No.Such.Package" Version="1.0.0" />""");
+
+        Assert.Contains(events, e => e.Kind == "runProblem" && e.Message!.Contains("Casetree.No.Such.Package", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Explains_why_nothing_could_be_built()
     {
         using var folder = new TestFolder();
@@ -48,6 +59,18 @@ public sealed class RunProblemTests
     }
 
     [Fact]
+    public async Task Names_a_project_that_was_not_loaded()
+    {
+        using var helper = HelperProcess.Start();
+        await helper.Load(Samples.Path);
+
+        var events = await helper.Run(new TestProject("/no/such.csproj", "Gone", []));
+
+        Assert.Equal(["phase", "runProblem", "finished"], events.Select(e => e.Kind));
+        Assert.Equal("Gone was not loaded, so it cannot run. Open the folder again.", events[1].Message);
+    }
+
+    [Fact]
     public async Task Reports_a_test_process_that_crashes()
     {
         var events = await RunBesideGoodProject("Crash", "class Tests { [TestCase(1)] public void Exits(int x) => Environment.Exit(x); }");
@@ -56,10 +79,10 @@ public sealed class RunProblemTests
         Assert.Equal("finished", events[^1].Kind);
     }
 
-    private static async Task<List<HelperEvent>> RunBesideGoodProject(string name, string code)
+    private static async Task<List<HelperEvent>> RunBesideGoodProject(string name, string code, string items = "")
     {
         using var folder = new TestFolder();
-        folder.AddRunnableProject(name, code);
+        folder.AddRunnableProject(name, code, items: items);
         folder.AddRunnableProject("Good & well", "class GoodTests { [Test] public void Works() { } }");
         var events = await folder.Run();
         Assert.Equal(["GoodTests.Works passed"], events.Statuses());

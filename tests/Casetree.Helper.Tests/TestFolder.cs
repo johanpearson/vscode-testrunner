@@ -23,11 +23,12 @@ internal sealed class TestFolder : IDisposable
     }
 
     /// <summary>A project that can be built and run, not only read.</summary>
-    public void AddRunnableProject(string name, string code, string framework = "net10.0", string adapter = "6.4.0") => AddProject(
+    public void AddRunnableProject(
+        string name, string code, string framework = "net10.0", string adapter = "6.4.0", string items = "") => AddProject(
         name,
         $"using System; using NUnit.Framework;\n{code}",
         framework,
-        $"""<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" /><PackageReference Include="NUnit3TestAdapter" Version="{adapter}" />""");
+        $"""<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" /><PackageReference Include="NUnit3TestAdapter" Version="{adapter}" />{items}""");
 
     /// <summary>Runs every test in the folder.</summary>
     public async Task<List<HelperEvent>> Run()

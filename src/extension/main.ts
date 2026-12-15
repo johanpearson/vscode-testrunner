@@ -91,8 +91,8 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     };
     return [
       ...Object.entries(requests).map(([name, request]) =>
-        vscode.commands.registerCommand(`casetree.${name}`, (context: MenuContext = {}) => {
-          const wanted = request(context);
+        vscode.commands.registerCommand(`casetree.${name}`, (context: unknown) => {
+          const wanted = request(menuContextOf(context));
           if (wanted) this.request(wanted);
         }),
       ),
@@ -154,6 +154,16 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 interface MenuContext {
   project?: string;
   namespace?: string;
+}
+
+// VS Code gives a command any argument, so it is checked here.
+function menuContextOf(value: unknown): MenuContext {
+  if (typeof value !== "object" || value === null) return {};
+  const text = (key: string) => {
+    const field: unknown = Reflect.get(value, key);
+    return typeof field === "string" ? { [key]: field } : {};
+  };
+  return { ...text("project"), ...text("namespace") };
 }
 
 function prefixRequest(prefix: string | undefined): RunRequest | undefined {

@@ -30,8 +30,14 @@ internal sealed class Builder(string folder)
         try
         {
             var all = Path.Combine(temporary.FullName, "tests.proj");
+            var log = Path.Combine(temporary.FullName, "build.log");
             await File.WriteAllTextAsync(all, ProjectFile(projects), stop);
-            return await Dotnet(["build", all, "--nologo", "--verbosity", "minimal", "-tl:off"], stop);
+            // The console uses the system's own encoding, which cannot show every path. The log file is UTF-8.
+            var console = await Dotnet(
+                ["build", all, "--no-restore", "--nologo", "--verbosity", "minimal", "-tl:off", $"-flp:LogFile={log};Encoding=UTF-8;Verbosity=minimal"],
+                stop);
+            // An error such as a missing SDK stops dotnet before the build starts, and only the console has it.
+            return new BuildOutput(File.Exists(log) ? await File.ReadAllLinesAsync(log, stop) : console);
         }
         finally
         {
@@ -44,16 +50,18 @@ internal sealed class Builder(string folder)
           <ItemGroup>
             {string.Concat(projects.Select(path => $"<Tests Include=\"{SecurityElement.Escape(path)}\" />"))}
           </ItemGroup>
-          <Target Name="Restore">
-            <MSBuild Projects="@(Tests)" Targets="Restore" BuildInParallel="true" ContinueOnError="ErrorAndContinue" />
-          </Target>
           <Target Name="Build">
+            <!-- Each project is restored on its own, because a failed restore of all of them together builds none. -->
+            <!-- Not in parallel, because two projects can refer to the same library and restore it at the same time. -->
+            <!-- The session ID makes MSBuild read each project again after its restore, as "dotnet build" does. -->
+            <MSBuild Projects="@(Tests)" Targets="Restore" ContinueOnError="ErrorAndContinue"
+              Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
             <MSBuild Projects="@(Tests)" BuildInParallel="true" ContinueOnError="ErrorAndContinue" />
           </Target>
         </Project>
         """;
 
-    private async Task<BuildOutput> Dotnet(string[] arguments, CancellationToken stop)
+    private async Task<string[]> Dotnet(string[] arguments, CancellationToken stop)
     {
         var start = new ProcessStartInfo(Environment.ProcessPath!, arguments)
         {
@@ -69,6 +77,6 @@ internal sealed class Builder(string folder)
             process.StandardOutput.ReadToEndAsync(stop),
             process.StandardError.ReadToEndAsync(stop));
         await process.WaitForExitAsync(stop);
-        return new BuildOutput([.. string.Concat(output).Split('\n').Select(line => line.TrimEnd())]);
+        return [.. string.Concat(output).Split('\n').Select(line => line.TrimEnd())];
     }
 }

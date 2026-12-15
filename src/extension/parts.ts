@@ -1,4 +1,5 @@
 import { classKey, methodKey, namespaceKey, projectKey } from "../shared/keys.js";
+import { classTitle } from "../shared/title.js";
 import type { TestClass, TestProject } from "../shared/messages.js";
 
 export interface Part {
@@ -21,7 +22,7 @@ export function partsOf(projects: TestProject[]): Part[] {
     ...projects.map((project) => ({ label: project.name, description: "project", prefix: projectKey(project) })),
     ...new Map(namespaces.map((part) => [part.prefix, part])).values(),
     ...classes.map(({ project, testClass }) => ({
-      label: title(testClass),
+      label: classTitle(testClass),
       description: `class in ${place(project, testClass)}`,
       prefix: classKey(project, testClass),
     })),
@@ -30,11 +31,9 @@ export function partsOf(projects: TestProject[]): Part[] {
 }
 
 function methodParts(project: TestProject, testClass: TestClass): Part[] {
-  const description = `${title(testClass)} in ${place(project, testClass)}`;
+  const description = `${classTitle(testClass)} in ${place(project, testClass)}`;
   return testClass.methods.map((label) => ({ label, description, prefix: methodKey(project, testClass, label) }));
 }
-
-const title = ({ name }: TestClass): string => name.replaceAll("+", ".");
 
 const place = (project: TestProject, { namespace }: TestClass): string =>
   [project.name, namespace].filter(Boolean).join(" / ");

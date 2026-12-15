@@ -10,6 +10,9 @@ import type {
 } from "../shared/messages.js";
 import { select } from "./select.js";
 
+// A request that says which tests to run.
+type TestRequest = Exclude<RunRequest, { kind: "stop" }>;
+
 // Everything about the tests and runs of one opened folder. The helper does one thing at a time, so runs wait here.
 // The state is changed in place, because copying it for each of thousands of results is slow.
 export class Session {
@@ -24,9 +27,9 @@ export class Session {
     runProblems: [],
     canRepeat: false,
   };
-  private waiting: RunRequest[] = []; // asked for while the projects are loading
+  private waiting: TestRequest[] = []; // asked for while the projects are loading
   private queue: TestProject[][] = []; // the first one is running
-  private last = new Set<string>();
+  private lastRunKeys = new Set<string>();
 
   receive(event: HelperEvent): HelperCommand | undefined {
     const { state } = this;
@@ -81,20 +84,23 @@ export class Session {
     return this.start();
   }
 
-  private enqueue(request: RunRequest): void {
+  private enqueue(request: TestRequest): void {
     const tests = this.testsOf(request);
     if (tests.length === 0) return;
     this.queue.push(tests);
-    this.last = new Set(keysOf(tests));
+    this.lastRunKeys = new Set(keysOf(tests));
     this.state.canRepeat = true;
     this.markQueued([tests]);
   }
 
-  private testsOf(request: RunRequest): TestProject[] {
-    const { projects, results } = this.state;
-    if (request.kind === "run") return select(projects, (key) => key.startsWith(request.prefix));
-    if (request.kind === "rerunFailed") return select(projects, (key) => results[key]?.status === "failed");
-    return select(projects, (key) => this.last.has(key));
+  private testsOf(request: TestRequest): TestProject[] {
+    // A new kind of request must say here which tests it runs.
+    const wanted: Record<TestRequest["kind"], (key: string) => boolean> = {
+      run: (key) => "prefix" in request && key.startsWith(request.prefix),
+      rerunFailed: (key) => this.state.results[key]?.status === "failed",
+      repeatLast: (key) => this.lastRunKeys.has(key),
+    };
+    return select(this.state.projects, wanted[request.kind]);
   }
 
   private start(): HelperCommand | undefined {

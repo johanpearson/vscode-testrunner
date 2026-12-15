@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type { PanelState } from "../shared/messages.js";
-import { Session } from "../extension/session.js";
+import type { PanelState, TestsState } from "../shared/messages.js";
 import { noticeOf } from "./notice.js";
 
-const tests = { ...new Session().state, loading: false };
+const tests: TestsState = {
+  kind: "tests",
+  loading: false,
+  problems: [],
+  projects: [],
+  results: {},
+  pending: {},
+  run: undefined,
+  runProblems: [],
+  canRepeat: false,
+};
 
 describe("noticeOf", () => {
   it.each<{ state: PanelState; text: RegExp; button?: string }>([

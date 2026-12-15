@@ -58,8 +58,14 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
     private async Task<IReadOnlyList<ProjectRun>> Build(IReadOnlyList<TestProject> selected, CancellationToken stop)
     {
         write(new PhaseEvent(RunPhase.Building));
-        var output = await new Builder(folder).Build(selected.Select(project => project.Path), stop);
-        var runs = selected.Select(tests => new ProjectRun(
+        foreach (var unknown in selected.Where(project => !projects.ContainsKey(project.Path)))
+        {
+            write(new RunProblemEvent($"{unknown.Name} was not loaded, so it cannot run. Open the folder again."));
+        }
+
+        var known = selected.Where(project => projects.ContainsKey(project.Path)).ToList();
+        var output = await new Builder(folder).Build(known.Select(project => project.Path), stop);
+        var runs = known.Select(tests => new ProjectRun(
             tests,
             projects[tests.Path].Tests,
             [.. projects[tests.Path].Assemblies.Where(output.Built)])).ToList();
