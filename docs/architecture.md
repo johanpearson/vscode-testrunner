@@ -44,7 +44,8 @@ The host checks every line from the helper by hand in `parseHelperEvent`. The he
 src/
 ├── shared/
 │   ├── messages.ts         # the types above
-│   └── keys.ts             # the only code that builds a key
+│   ├── keys.ts             # the only code that builds a key
+│   └── plain.ts            # methods without cases, for tests
 ├── extension/
 │   ├── main.ts             # activate, webview, trust; the only import of vscode
 │   ├── page.ts             # the HTML page and its content security policy
@@ -118,6 +119,7 @@ helper/Casetree.Helper/
 ├── TestReader.cs     # Compilations -> TestClass[]
 ├── Builder.cs        # one "dotnet build" for all selected projects
 ├── TestRun.cs        # discovers, selects and runs in VSTest
+├── NUnitCases.cs     # a method's inline cases, named as NUnit names them
 ├── NUnitNames.cs     # what NUnit's adapter reports -> fixture, class and method
 ├── SourceMethods.cs  # source file and line -> class and method
 ├── MethodMatcher.cs  # fixture, class and method -> a method in the list
@@ -175,21 +177,23 @@ It was rejected because one file is not enough to know its tests. Inherited test
 | --------------------------------------------- | -------------- | ----------------------------------------------------- |
 | The queue, the last run and the latest result | Extension host | The panel gets them in `PanelState`                   |
 | The build, VSTest and their processes         | Helper         | The host only sends `run` and `stop`                  |
-| Which engine case belongs to which method     | Helper         | The host never sees an engine name or ID              |
-| When a method is finished, and its status     | Helper         | Only the helper knows how many cases it has in total  |
+| Which engine case belongs to which case       | Helper         | The host sees a case's name, never an engine ID (#10) |
+| When a case is finished, and its status       | Helper         | Over every target framework                           |
+| A method's status, from its cases             | Panel          | See "Data-driven cases (#10)"                         |
 | What a Run button covers                      | Panel          | It sends a key prefix, and the host selects the tests |
 
 ### Keys
 
 Every key ends with `|`, so one `startsWith` selects any part of the tree:
 
-| Part      | Prefix                    |
-| --------- | ------------------------- |
-| Solution  | (empty)                   |
-| Project   | `path\|`                  |
-| Namespace | `path\|Shop.`             |
-| Class     | `path\|Shop.Cart\|`       |
-| Method    | `path\|Shop.Cart\|Adds\|` |
+| Part      | Prefix                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------- |
+| Solution  | (empty)                                                                                      |
+| Project   | `path\|`                                                                                     |
+| Namespace | `path\|Shop.`                                                                                |
+| Class     | `path\|Shop.Cart\|`                                                                          |
+| Method    | `path\|Shop.Cart\|Adds\|`                                                                    |
+| Case      | `path\|Shop.Cart\|Adds\|("SEK")\|Adds(1)#2\|`, with an empty fixture part when there is none |
 
 ### Rules
 
@@ -236,7 +240,6 @@ It was rejected because the host would have to know about engine IDs, which are 
 
 ### Limits
 
-- A single case cannot be run until cases have rows (#10).
 - A renamed fixture that inherits its test methods cannot be matched, because NUnit reports only the new name and the base class. Its tests are named as not found, or counted for the base class if that can run too.
 - The list is read when the folder is opened, so a test that was added later cannot be run until #11.
 - Results that had not been sent when a test process crashed are lost.
@@ -262,7 +265,64 @@ Limits:
 
 - The helper reads files from disk. Places are wrong for a file with unsaved edits when the folder is loaded again, and for edits made while it loads. An edit that is closed without saving still moves the places, and a change outside VS Code does not. #11 fixes all of these when it reads the open documents.
 - A test that a derived class overrides without its attribute opens the base method.
-- Tests from a compiled base class have no place and open nothing.
+- Tests from a compiled base class have no place of their own and open their class (#10).
+
+## Data-driven cases (#10)
+
+The user accepted this sketch before the work started. It ships in two PRs: first the case rows, their results, running one case, Copy Name and opening a case, then "Go to data source".
+
+| State                                       | Owner  | Others                                                       |
+| ------------------------------------------- | ------ | ------------------------------------------------------------ |
+| Which cases a method has                    | Helper | Part of `TestProject`, sent again with `project`             |
+| Which engine case is which case             | Helper | Matched by exact name, then by order for repeated names (#4) |
+| A case's result, over all target frameworks | Helper | Sent per case                                                |
+| A method's status and duration              | Panel  | Worked out from its cases, as a section counts its methods   |
+
+```ts
+interface TestClass {
+  namespace: string;
+  name: string;
+  methods: TestMethod[];
+}
+interface TestMethod {
+  name: string;
+  cases: Case[];
+} // no cases for a plain test
+interface Case {
+  name: string; // exactly as the engine gives it, "Adds_prices(1,2,3)" or "No discount"
+  fixture?: string; // '("SEK",2)' for a TestFixtureSource fixture
+  occurrence?: number; // 2 and up for a repeated fixture and name
+}
+// ResultEvent gets case?: Case. TestLocation gets case?: Case and dataSource?: true.
+// In a run command a method without cases runs all of them, also run-time cases that are new.
+```
+
+- A case key is its method key and one part made of the fixture, the name and the occurrence. `keys.ts` escapes `|`.
+- `TestReader` reads inline `TestCase` cases with their names and attribute lines. Run-time cases from `TestCaseSource` and `TestFixtureSource` appear after a run of their project, because each run asks VSTest which tests exist. #12 adds this on save.
+- Cases with the same fixture and name cannot be told apart by VSTest, so running one runs all of them. The panel says so. Their results are given to the rows in the order they arrive.
+- A case row shows only what differs from the method: `(1,2,3)`, `("SEK",2) (1)` or the name from `SetName`. Hovering shows the full name, and Copy Name copies it.
+- Opening a case without a place of its own opens its method. "Go to data source" looks for a place of the case, then the method, then the class. A case has one only when its `SetName` text appears exactly once in the data source.
+
+The other shape kept cases out of `TestProject`. The helper would send the engine's cases in an event of their own, and the host would attach them to methods. It was rejected because the test list would then have two owners, and the host would repeat the matching rule.
+
+### Changes made during the work
+
+The user has not reviewed these yet.
+
+- A run command sends a whole method with `cases: []`, not without cases. The field is always there, so the messages need no optional list.
+- A case key has two parts, the fixture (empty without one) and the name with `#2` for a repeat. `keys.ts` escapes `\`, `|` and `#`.
+- A case read from source has no fixture. Running it runs it in every fixture, because the fixtures are known only after a run.
+- Opening finds the place with the longest key that starts the row's key. A case without a place opens its method, and a test from a compiled base class now opens its class.
+- After a run, an inline case of a `TestFixtureSource` fixture gets the place of the case with its name that was read from source. The reviewer found that it opened its method.
+- Copy Name is in the context menu of method and case rows. A case that runs with others of the same name shows "together", and its tooltip and screen reader text say why.
+- NUnit's name for an argument is matched by a test that compares names read from source with the names NUnit gives, for numbers, limits such as `int.MaxValue`, characters, strings with control characters, enums, types and the `TestName` placeholders `{m}`, `{M}`, `{c}`, `{n}`, `{a}` and `{0}` to `{9}`.
+
+### Limits
+
+- Inline cases are read only from a restored project, because Roslyn knows the arguments of an attribute only when its type is known. Before a restore, a method shows no cases until it has run.
+- Other `TestName` placeholders, such as `{C}` and `{p}`, are shown as written until the method has run.
+- A case with an array among its `TestCase` arguments shows a wrong name until its method has run.
+- Before the first run of a `TestFixtureSource` class, its cases have no fixture. Running one runs it in every fixture, and the row does not say so.
 
 ## Limits
 

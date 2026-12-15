@@ -36,8 +36,14 @@ internal sealed record ProblemEvent(string Message) : Event;
 
 internal sealed record PhaseEvent(RunPhase Phase) : Event;
 
-// The duration is in milliseconds.
-internal sealed record ResultEvent(string Path, string ClassName, string Method, TestStatus Status, double Duration) : Event;
+// The duration is in milliseconds. Case is null for a plain test.
+internal sealed record ResultEvent(
+    string Path,
+    string ClassName,
+    string Method,
+    TestStatus Status,
+    double Duration,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Case? Case = null) : Event;
 
 internal sealed record RunProblemEvent(string Message) : Event;
 
@@ -59,19 +65,29 @@ internal enum TestStatus
 
 internal sealed record TestProject(string Path, string Name, IReadOnlyList<TestClass> Classes);
 
-internal sealed record TestClass(string Namespace, string Name, IReadOnlyList<string> Methods)
+internal sealed record TestClass(string Namespace, string Name, IReadOnlyList<TestMethod> Methods)
 {
     [JsonIgnore]
     public string FullName => Namespace.Length == 0 ? Name : $"{Namespace}.{Name}";
 }
 
-// The line and character count from zero. Method is null for the class itself.
+// In a run command, a method without cases runs all of them.
+internal sealed record TestMethod(string Name, IReadOnlyList<Case> Cases);
+
+// Occurrence is 2 and up for a repeated fixture and name.
+internal sealed record Case(
+    string Name,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Fixture = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Occurrence = null);
+
+// The line and character count from zero. Method is null for the class itself, and Case for a method.
 internal sealed record TestLocation(
     string ClassName,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Method,
     string File,
     int Line,
-    int Character);
+    int Character,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Case? Case = null);
 
 internal static class Json
 {

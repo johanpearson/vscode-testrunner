@@ -77,6 +77,11 @@
         "command": "casetree.runProject",
         "title": "Run Project",
         "category": "Casetree"
+      },
+      {
+        "command": "casetree.copyName",
+        "title": "Copy Name",
+        "category": "Casetree"
       }
     ],
     "menus": {
@@ -90,6 +95,11 @@
           "command": "casetree.runProject",
           "group": "run@2",
           "when": "webviewId == 'casetree.panel' && webviewSection == 'class'"
+        },
+        {
+          "command": "casetree.copyName",
+          "group": "copy@1",
+          "when": "webviewId == 'casetree.panel' && webviewSection == 'test'"
         }
       ],
       "commandPalette": [
@@ -99,6 +109,10 @@
         },
         {
           "command": "casetree.runProject",
+          "when": "false"
+        },
+        {
+          "command": "casetree.copyName",
           "when": "false"
         }
       ]

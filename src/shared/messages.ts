@@ -19,6 +19,7 @@ export interface ResultEvent {
   path: string; // of the project
   className: string; // with its namespace
   method: string;
+  case?: Case; // left out for a plain test
   status: "running" | Outcome;
   duration: number; // in milliseconds, all finished cases together
 }
@@ -35,13 +36,26 @@ export interface TestProject {
 export interface TestClass {
   namespace: string;
   name: string; // "Outer+Inner" for a nested class
-  methods: string[]; // in source order, inherited methods included
+  methods: TestMethod[]; // in source order, inherited methods included
+}
+
+// In a run command, a method without cases runs all of them.
+export interface TestMethod {
+  name: string;
+  cases: Case[];
+}
+
+export interface Case {
+  name: string; // exactly as the engine gives it
+  fixture?: string; // the arguments of a TestFixtureSource fixture, '("SEK",2)'
+  occurrence?: number; // 2 and up for a repeated fixture and name
 }
 
 // Where a class, or a method when there is one, is declared. Line and character count from zero.
 export interface TestLocation {
   className: string; // with its namespace
   method?: string;
+  case?: Case; // an inline case, at its attribute
   file: string;
   line: number;
   character: number;

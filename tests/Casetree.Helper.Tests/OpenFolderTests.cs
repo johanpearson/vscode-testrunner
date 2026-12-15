@@ -15,20 +15,43 @@ public sealed class OpenFolderTests
     }
 
     [Fact]
-    public async Task Locates_classes_and_methods_in_the_samples_also_when_inherited()
+    public async Task Locates_classes_methods_and_inline_cases_in_the_samples_also_when_inherited()
     {
         var events = await HelperProcess.Open(Samples.Path);
 
-        // A method whose cases all open the same line has that line itself. The others open their attributes.
+        // A method whose cases all open the same line has that line itself. The others are inline cases that open their attributes.
         var expected = Samples.NUnit()
-            .GroupBy(test => test.Id, test => $"{test.File}:{test.Line}")
-            .Where(lines => lines.Distinct().Count() == 1)
-            .ToDictionary(lines => lines.Key, lines => lines.First());
+            .GroupBy(test => test.Id)
+            .SelectMany(cases => cases.Select(test => test.Line).Distinct().Count() == 1
+                ? [(cases.Key, Test: cases.First())]
+                : cases.Select(test => ($"{cases.Key} {test.Name}", Test: test)))
+            .DistinctBy(test => test.Item1)
+            .ToDictionary(test => test.Item1, test => $"{test.Test.File}:{test.Test.Line}");
         expected["Shop.Orders.WebOrderTests"] = "InheritedTests.cs:10";
         var located = events[0].Locations!.ToDictionary(
-            location => location.Method is null ? location.ClassName : $"{location.ClassName}.{location.Method}",
+            location => (location.Method, location.Case) switch
+            {
+                (null, _) => location.ClassName,
+                (var method, null) => $"{location.ClassName}.{method}",
+                (var method, var test) => $"{location.ClassName}.{method} {test.Name}",
+            },
             location => $"{Path.GetFileName(location.File)}:{location.Line + 1}");
         Assert.Equal(expected, expected.Keys.ToDictionary(name => name, name => located.GetValueOrDefault(name, "not found")));
+    }
+
+    [Fact]
+    public async Task Reads_inline_cases_with_the_names_NUnit_gives_them()
+    {
+        var events = await HelperProcess.Open(Samples.Path);
+
+        // Only inline cases open lines of their own.
+        var expected = Samples.NUnit()
+            .GroupBy(test => test.Id)
+            .Where(cases => cases.Select(test => test.Line).Distinct().Count() > 1)
+            .SelectMany(cases => cases.Select(test => $"{test.Id} |{test.Name}#1"))
+            .Distinct()
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(expected, events[0].Project!.Cases());
     }
 
     [Fact]
@@ -80,6 +103,6 @@ public sealed class OpenFolderTests
     }
 
     private static IEnumerable<string> Methods(TestProject project) => project.Classes
-        .SelectMany(c => c.Methods.Select(method => $"{c.Namespace}.{c.Name}.{method}"))
+        .SelectMany(c => c.Methods.Select(method => $"{c.Namespace}.{c.Name}.{method.Name}"))
         .Order(StringComparer.Ordinal);
 }

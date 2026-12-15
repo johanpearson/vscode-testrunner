@@ -48,4 +48,19 @@ describe("Locations", () => {
     locations.replace("a.csproj", []);
     expect([found, locations.get("a.csproj|Shop.Tests|")]).toEqual([{ file, line: 2, character: 13 }, undefined]);
   });
+
+  it.each([
+    ["an inline case at its attribute", `${key}|Works(1)|`, at(3, 4)],
+    ["a case without a place of its own at its method", `${key}|Works(2)|`, at(5, 4)],
+    ["a class at its declaration", "a.csproj|Shop.Tests|", at(1, 0)],
+    ["nothing outside its project", "b.csproj|Shop.Tests|Works|", undefined],
+  ])("finds %s", (_, wanted, expected) => {
+    const locations = new Locations();
+    locations.replace("a.csproj", [
+      { className: "Shop.Tests", file, line: 1, character: 0 },
+      { className: "Shop.Tests", method: "Works", file, line: 5, character: 4 },
+      { className: "Shop.Tests", method: "Works", case: { name: "Works(1)" }, file, line: 3, character: 4 },
+    ]);
+    expect(locations.get(wanted)).toEqual(expected && { file, ...expected });
+  });
 });

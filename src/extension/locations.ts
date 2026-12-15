@@ -1,4 +1,4 @@
-import { locationKey, projectKey } from "../shared/keys.js";
+import { locationKey, prefixesOf, projectKey } from "../shared/keys.js";
 import type { TestLocation } from "../shared/messages.js";
 
 export type SourceLocation = Pick<TestLocation, "file" | "line" | "character">;
@@ -19,8 +19,10 @@ export class Locations {
       this.byKey.set(locationKey(path, test), { file: normalized(file), line, character });
   }
 
+  // A case without a place of its own is found at its method, the nearest part that has one.
   get(key: string): SourceLocation | undefined {
-    return this.byKey.get(key);
+    const nearest = prefixesOf(key).findLast((prefix) => this.byKey.has(prefix));
+    return nearest === undefined ? undefined : this.byKey.get(nearest);
   }
 
   edit(file: string, edits: readonly Edit[]): void {
