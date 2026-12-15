@@ -4,8 +4,6 @@
     <UseAppHost>false</UseAppHost>
     <RollForward>Major</RollForward>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <!-- The generated code for the calls to libc in CommandInput.cs needs it. -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
