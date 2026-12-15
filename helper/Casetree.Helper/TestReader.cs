@@ -2,21 +2,38 @@ using Microsoft.CodeAnalysis;
 
 namespace Casetree.Helper;
 
+internal sealed record ReadClass(TestClass Class, IReadOnlyList<TestLocation> Locations);
+
 internal static class TestReader
 {
     private static readonly HashSet<string> UnresolvedNames =
         ["Test", "TestAttribute", "TestCase", "TestCaseAttribute", "TestCaseSource", "TestCaseSourceAttribute"];
 
     // Code for one target framework can have tests that the others do not have.
-    public static IReadOnlyList<TestClass> Read(IReadOnlyList<Compilation> compilations) =>
+    public static IReadOnlyList<ReadClass> Read(IReadOnlyList<Compilation> compilations) =>
     [
         .. compilations
             .SelectMany(compilation => Classes(compilation.Assembly.GlobalNamespace))
             .Where(type => !type.IsAbstract)
-            .GroupBy(type => (Namespace: Namespace(type), Name: Name(type)), Methods)
-            .Select(test => new TestClass(test.Key.Namespace, test.Key.Name, [.. test.SelectMany(name => name).Distinct()]))
-            .Where(test => test.Methods.Count > 0),
+            .GroupBy(type => (Namespace: Namespace(type), Name: Name(type)))
+            .Select(types => Locate(new TestClass(types.Key.Namespace, types.Key.Name, []), types))
+            .Where(read => read.Class.Methods.Count > 0),
     ];
+
+    // An inherited method is located in the class that declares it.
+    private static ReadClass Locate(TestClass test, IEnumerable<INamedTypeSymbol> types)
+    {
+        var methods = types.SelectMany(Methods).DistinctBy(method => method.Name).ToList();
+        return new ReadClass(
+            test with { Methods = [.. methods.Select(method => method.Name)] },
+            [.. LocationOf(test.FullName, null, types.First()), .. methods.SelectMany(method => LocationOf(test.FullName, method.Name, method))]);
+    }
+
+    private static IEnumerable<TestLocation> LocationOf(string className, string? method, ISymbol symbol) => symbol.Locations
+        .Where(location => location.IsInSource)
+        .Take(1)
+        .Select(location => location.GetLineSpan())
+        .Select(span => new TestLocation(className, method, span.Path, span.StartLinePosition.Line, span.StartLinePosition.Character));
 
     private static IEnumerable<INamedTypeSymbol> Classes(INamespaceOrTypeSymbol container) => container.GetMembers()
         .OfType<INamespaceOrTypeSymbol>()
@@ -24,10 +41,9 @@ internal static class TestReader
             ? Classes(type).Prepend(type)
             : Classes(member));
 
-    private static IEnumerable<string> Methods(INamedTypeSymbol type) => type.GetMembers()
+    private static IEnumerable<IMethodSymbol> Methods(INamedTypeSymbol type) => type.GetMembers()
         .OfType<IMethodSymbol>()
         .Where(method => method.GetAttributes().Any(attribute => MarksTest(attribute.AttributeClass)))
-        .Select(method => method.Name)
         .Concat(type.BaseType is { } inherited ? Methods(inherited) : []);
 
     // NUnit finds tests through these interfaces. Before a restore only the names of its attributes are known.

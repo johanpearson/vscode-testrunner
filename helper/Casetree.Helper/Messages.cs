@@ -28,7 +28,8 @@ internal sealed record StopCommand : Command;
 [JsonDerivedType(typeof(FinishedEvent), "finished")]
 internal abstract record Event;
 
-internal sealed record ProjectEvent(TestProject Project) : Event;
+// Where each class and method is declared, for opening it.
+internal sealed record ProjectEvent(TestProject Project, IReadOnlyList<TestLocation> Locations) : Event;
 
 internal sealed record LoadedEvent : Event;
 
@@ -64,6 +65,14 @@ internal sealed record TestClass(string Namespace, string Name, IReadOnlyList<st
     [JsonIgnore]
     public string FullName => Namespace.Length == 0 ? Name : $"{Namespace}.{Name}";
 }
+
+// The line and character count from zero. Method is null for the class itself.
+internal sealed record TestLocation(
+    string ClassName,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Method,
+    string File,
+    int Line,
+    int Character);
 
 internal static class Json
 {
