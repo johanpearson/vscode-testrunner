@@ -17,7 +17,8 @@ C# stack: .NET 10 SDK (`global.json`), xUnit v3 for our own tests, package versi
 | `npm run lint`                   | ESLint                                                   |
 | `npm run format`                 | Prettier, rewrites files                                 |
 | `npm run format:check`           | Prettier, check only                                     |
-| `npm run check:cs`               | C# build, format check and tests                         |
+| `npm run check:cs`               | C# build, format check and sample tests                  |
+| `npm run check:cs:full`          | `check:cs` plus the helper tests, minutes                |
 | `dotnet format Casetree.slnx`    | Fixes C# formatting                                      |
 | `npm run build`                  | Extension, panel and helper into `dist/`                 |
 | `npm run smoke`                  | Builds, then starts a real VS Code                       |
@@ -26,7 +27,7 @@ C# stack: .NET 10 SDK (`global.json`), xUnit v3 for our own tests, package versi
 | `npx code-ratchet --file <path>` | Score a file, repeat `--file` for more                   |
 | `npx code-ratchet --list`        | Also list every file below 10                            |
 
-A Stop hook runs typecheck, lint, format:check, tests, check:cs and code-ratchet before Claude may stop. After a pass it saves a hash of the working tree in `.git/casetree-stop-pass`. It skips when nothing changed since, and otherwise runs only the C# checks for C# changes, or only the TypeScript checks when no C# file changed. Delete that file to force a full run. Each check's start, end and exit code are logged with timestamps in `.git/casetree-stop.log`; a check with a start and no end is the one that hung. `check:cs` fails a helper test that runs longer than 5 minutes and names it. CI runs the same checks on every PR, and runs the tests and the smoke test on Windows and Linux. macOS runs only when CI is started by hand from the Actions tab, because it took over 30 minutes and hung (#33).
+A Stop hook runs typecheck, lint, format:check, tests, check:cs and code-ratchet before Claude may stop. After a pass it saves a hash of the working tree in `.git/casetree-stop-pass`. It skips when nothing changed since, and otherwise runs only the C# checks for C# changes, or only the TypeScript checks when no C# file changed. Delete that file to force a full run. Each check's start, end and exit code are logged with timestamps in `.git/casetree-stop.log`; a check with a start and no end is the one that hung. The hook leaves out the helper tests, which take minutes, so a stop takes well under a minute. `check:cs:full` runs them, and fails a helper test that runs longer than 5 minutes and names it. CI runs the same checks on every PR, and runs the tests and the smoke test on Windows and Linux. macOS runs only when CI is started by hand from the Actions tab, because it took over 30 minutes and hung (#33).
 
 ## C#
 
@@ -50,7 +51,7 @@ ponytail is always on at level full in this repo.
 - Tests: tdd wins over ponytail. ponytail's "one small test or a self-check" never replaces a failing test first.
 - Code size: ponytail wins. Write the smallest change that makes the test green.
 - Shape: /architect settles module shape and public types. tdd then picks seams inside that shape. ponytail decides whether a new type is needed at all; typescript-best-practices decides how it looks once it is.
-- Done means verification-before-completion passed: fresh output of typecheck, lint, test, check:cs and code-ratchet in the same message as the claim. blast-radius covers what lies outside the diff; it does not replace this.
+- Done means verification-before-completion passed: fresh output of typecheck, lint, test, check:cs:full and code-ratchet in the same message as the claim. blast-radius covers what lies outside the diff; it does not replace this.
 - code-ratchet is a hard gate and beats every skill. Its rules are never loosened. New files score 10. Touched files never score lower than on main. Fix findings by simplifying, never by suppressing. Never add `@generated` to hand-written code.
 - Tests are ratchet-clean too: table-driven `it.each`, shared fixtures and small assertion helpers instead of long assertion runs.
 - Comments: none that restate the code. Allowed: one-line why-comments for non-obvious decisions, and ponytail's `shortcut: <the limit>, <when to upgrade>` comments.
