@@ -194,7 +194,7 @@ Every key ends with `|`, so one `startsWith` selects any part of the tree:
 - The host sends the next run when the helper reports `loaded` or `finished`. The helper therefore never has two jobs.
 - Stop ends the current run and clears the queue. A test that did not finish keeps its previous result.
 - All selected projects are built together. Projects that fail to build are shown in a banner, and the others still run.
-- Each project is restored on its own, one at a time, so that a failed restore stops only that project. The build log is read from a UTF-8 file, because the console cannot show every path.
+- Each project is restored on its own, one at a time, so that a failed restore stops only that project. The build log is read from a UTF-8 file, because the console cannot show every path. The helper stops reading the console output when `dotnet build` exits, because build servers that it starts can keep that output open for minutes.
 - A method is failed as soon as one case fails. It is passed or skipped when all its cases have finished, in every target framework. It is skipped only if every case was. Its duration is the sum of its cases.
 - The class comes from the fixture name without arguments. If that is not a known class, for example because of `[TestFixture(TestName = "x")]`, it is the class that declares the method. Generic classes are compared by name and number of type parameters, because the source says `Box<T>` and the engine says `Box<Int32>`.
 - New NUnit adapters report the declaring class and the method. Older ones report only a name, a source file and a line. The helper then reads the class and method from that line. The file was just built, so the line is correct.
