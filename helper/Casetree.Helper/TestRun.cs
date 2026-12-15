@@ -43,6 +43,7 @@ internal sealed class TestRun(IReadOnlyList<ProjectRun> projects, Action<Event> 
         try
         {
             console.StartSession();
+            Log("VSTest session started");
             using var stopping = stop.Register(() => _ = end.Value);
             if (matchers.Count > 0)
             {
@@ -50,6 +51,7 @@ internal sealed class TestRun(IReadOnlyList<ProjectRun> projects, Action<Event> 
             }
 
             stop.ThrowIfCancellationRequested();
+            Log($"Discovered {found.Count} tests");
             var cases = found.Where(test => Method(test) is { } method && selected.Contains(method)).ToList();
             tallies = cases.GroupBy(test => Method(test)!).ToDictionary(test => test.Key, test => new Tally(test.Key, test.Count()));
             ReportMissing();
@@ -159,4 +161,6 @@ internal sealed class TestRun(IReadOnlyList<ProjectRun> projects, Action<Event> 
 
     // Not cached by ID, because different methods can have tests with the same ID.
     private TestMethod? Method(TestCase test) => matchers[test.Source].Find(NUnitNames.Read(test, source));
+
+    private static void Log(string message) => Console.Error.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {message}");
 }

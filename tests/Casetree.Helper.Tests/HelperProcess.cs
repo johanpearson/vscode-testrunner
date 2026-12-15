@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -36,15 +37,24 @@ internal sealed class HelperProcess : IDisposable
     // The extension writes UTF-8 without a byte order mark, whatever the system's own encoding is.
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
-    private readonly Process process;
+    private static readonly TimeSpan Limit = TimeSpan.FromMinutes(2);
 
-    private HelperProcess(Process process) => this.process = process;
+    private readonly Process process;
+    private readonly ConcurrentQueue<string> errors = [];
+
+    private HelperProcess(Process process)
+    {
+        this.process = process;
+        process.ErrorDataReceived += (_, line) => errors.Enqueue(line.Data ?? "");
+        process.BeginErrorReadLine();
+    }
 
     public static HelperProcess Start(string dotnet = "dotnet") => new(Process.Start(
         new ProcessStartInfo(dotnet, [Path.Combine(AppContext.BaseDirectory, "Casetree.Helper.dll")])
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
             // VS Code starts the helper without a console, which gives it the system's own encoding.
             CreateNoWindow = true,
             StandardInputEncoding = Utf8,
@@ -76,11 +86,22 @@ internal sealed class HelperProcess : IDisposable
     /// <summary>Reads events up to and including the first one of this kind, or until the helper stops.</summary>
     public async Task<List<HelperEvent>> Read(string until)
     {
-        using var timeout = Limit();
+        var deadline = Task.Delay(Limit, TestContext.Current.CancellationToken);
         List<HelperEvent> events = [];
-        while (events.LastOrDefault()?.Kind != until
-            && await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
+        while (events.LastOrDefault()?.Kind != until)
         {
+            // Not a canceled read, because macOS does not stop reading a pipe when it is canceled.
+            var next = process.StandardOutput.ReadLineAsync();
+            if (await Task.WhenAny(next, deadline) != next)
+            {
+                throw new TimeoutException(Explain($"No {until} event", events));
+            }
+
+            if (await next is not { } line)
+            {
+                break;
+            }
+
             events.Add(JsonSerializer.Deserialize<HelperEvent>(line, JsonSerializerOptions.Web)!);
         }
 
@@ -90,18 +111,19 @@ internal sealed class HelperProcess : IDisposable
     public async Task<int> Close()
     {
         process.StandardInput.Close();
-        using var timeout = Limit();
-        await process.WaitForExitAsync(timeout.Token);
+        var exited = process.WaitForExitAsync(TestContext.Current.CancellationToken);
+        if (await Task.WhenAny(exited, Task.Delay(Limit, TestContext.Current.CancellationToken)) != exited)
+        {
+            throw new TimeoutException(Explain("The helper did not exit", []));
+        }
+
         return process.ExitCode;
     }
 
-    /// <summary>A helper that stops responding fails the test, instead of making the whole run hang.</summary>
-    private static CancellationTokenSource Limit()
-    {
-        var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromMinutes(2));
-        return timeout;
-    }
+    /// <summary>A helper that stops responding fails the test with what it did last.</summary>
+    private string Explain(string problem, List<HelperEvent> events) =>
+        $"{problem} after {Limit.TotalMinutes} minutes. Events: {string.Join(", ", events.Select(e => e.Kind))}. "
+        + $"Errors: {string.Join("\n", errors)}";
 
     public void Dispose()
     {

@@ -40,6 +40,7 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
             if (runs.Count > 0)
             {
                 write(new PhaseEvent(RunPhase.Testing));
+                Log($"Starting VSTest from {sdk}");
                 new TestRun(runs, write, stop).Run(Path.Combine(sdk, "vstest.console.dll"));
             }
         }
@@ -58,6 +59,7 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
     private async Task<IReadOnlyList<ProjectRun>> Build(IReadOnlyList<TestProject> selected, CancellationToken stop)
     {
         write(new PhaseEvent(RunPhase.Building));
+        Log($"Building {selected.Count} projects");
         foreach (var unknown in selected.Where(project => !projects.ContainsKey(project.Path)))
         {
             write(new RunProblemEvent($"{unknown.Name} was not loaded, so it cannot run. Open the folder again."));
@@ -70,6 +72,7 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
             projects[tests.Path].Tests,
             [.. projects[tests.Path].Assemblies.Where(output.Built)])).ToList();
         var ready = runs.Where(run => run.Assemblies.Count > 0).ToList();
+        Log($"Built {ready.Count} of {runs.Count} projects: {string.Join(", ", ready.SelectMany(run => run.Assemblies))}");
 
         // An error such as a missing SDK has no error code, so all output is shown.
         var errors = output.Errors.Count == 0 && ready.Count < runs.Count ? [string.Join('\n', output.Lines).Trim()] : output.Errors;
@@ -80,4 +83,7 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
 
         return ready;
     }
+
+    // Standard output carries only events, so logs go to standard error.
+    private static void Log(string message) => Console.Error.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {message}");
 }
