@@ -19,8 +19,8 @@ internal sealed record RunCommand(IReadOnlyList<TestProject> Projects, bool Debu
 
 internal sealed record StopCommand : Command;
 
-// The answer to an attach event.
-internal sealed record AttachedCommand : Command;
+// The answer to an attach event. Error is VS Code's message when the debugger could not attach.
+internal sealed record AttachedCommand(string? Error = null) : Command;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(ProjectEvent), "project")]

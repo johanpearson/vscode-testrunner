@@ -510,7 +510,7 @@ sequenceDiagram
 
 - A debug run runs one project at a time (`MaxCpuCount` 1), and only the newest target framework of each project. The helper reads it from `tfm` in the assembly's `.runtimeconfig.json`.
 - VSTest starts the test process itself and calls `AttachDebuggerToProcess`. No test runs until the helper returns.
-- When the attach fails, the run problem is "The debugger could not attach: " and VS Code's message, and that project is aborted.
+- When the attach fails, the run problem is "The debugger could not attach: " and VS Code's message. VSTest then runs that project's tests without the debugger.
 - VS Code's Stop on an attach session only detaches, and the tests would go on. On `debugEnded` the helper therefore stops the run if the attached test process is still alive. If it has exited, the session ended because its project finished, and the run goes on.
 - Casetree's Stop needs nothing new: ending the test process ends the debug session.
 - Without `ms-dotnettools.csharp`, a Debug request starts nothing and VS Code shows a notification with an Install button.
@@ -529,6 +529,11 @@ Measured on Windows with VSTest 18.13, C# extension 11.10.7 without C# Dev Kit, 
 | Does VSTest time out while a test is paused?           | No, not in almost 5 minutes                    |
 | What does VS Code's Stop do to an attach session?      | It detaches. The tests run to the end          |
 | What happens to the test process when VS Code closes?  | It ends, and VSTest reports the run as aborted |
+
+### Changes made during the work
+
+- After a failed attach, the tests run without the debugger, instead of the project being aborted. VSTest does this by itself when the launcher returns false, and aborting would need extra code and hide a "Test host process crashed" message. Accepted by the user.
+- The attach event's field is `projectName`, because `project` is a whole project in other events.
 
 ### The shape we did not choose
 

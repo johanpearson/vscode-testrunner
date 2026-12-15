@@ -23,8 +23,13 @@ internal sealed class DebugLauncher(IReadOnlyList<ProjectRun> projects, Action<E
     public bool AttachDebuggerToProcess(AttachDebuggerInfo attachDebuggerInfo, CancellationToken cancellationToken)
     {
         write(new AttachEvent(attachDebuggerInfo.ProcessId, NameOf(attachDebuggerInfo.Sources ?? [])));
-        answers.ReadAsync(cancellationToken).AsTask().GetAwaiter().GetResult();
-        return true;
+        if (answers.ReadAsync(cancellationToken).AsTask().GetAwaiter().GetResult().Error is not { } error)
+        {
+            return true;
+        }
+
+        write(new RunProblemEvent($"The debugger could not attach: {error}"));
+        return false;
     }
 
     // VSTest writes the sources with forward slashes.
