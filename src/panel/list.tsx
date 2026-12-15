@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { TestsState } from "../shared/messages.js";
+import { prefixesOf } from "../shared/keys.js";
 import { type Action, move } from "./move.js";
 import { RowView } from "./row.js";
 import { rowsOf } from "./rows.js";
@@ -11,11 +12,12 @@ export interface ListProps {
   open: (key: string) => void;
   collapsed: string[];
   saveCollapsed: (keys: string[]) => void;
+  selected: string | undefined;
+  select: (key: string) => void;
 }
 
-export function TestList({ tests, run, open, collapsed: saved, saveCollapsed }: ListProps) {
+export function TestList({ tests, run, open, collapsed: saved, saveCollapsed, selected, select }: ListProps) {
   const [collapsed, setCollapsed] = useState(() => new Set(saved));
-  const [selected, setSelected] = useState<string>();
   const rows = useMemo(() => rowsOf(tests, collapsed), [tests, collapsed]);
   // Each section is an element of its own, so that its header only sticks while its tests are in view.
   const sections = useMemo(() => [...sectionsOf(rows).values()], [rows]);
@@ -26,6 +28,12 @@ export function TestList({ tests, run, open, collapsed: saved, saveCollapsed }: 
     if (selectedId) document.getElementById(selectedId)?.scrollIntoView({ block: "nearest" });
   }, [selectedId]);
 
+  // A row selected from outside the list, such as a failure in a summary, can be in a closed section.
+  const closed = closedSectionOf(collapsed, selected);
+  useEffect(() => {
+    if (closed) toggle(closed);
+  }, [closed]);
+
   const toggle = (key: string) => {
     const next = collapsed.symmetricDifference(new Set([key]));
     setCollapsed(next);
@@ -34,7 +42,7 @@ export function TestList({ tests, run, open, collapsed: saved, saveCollapsed }: 
   const actions: Record<Action["kind"], (key: string) => void> = { select: () => undefined, toggle, open };
   const act = (action: Action | undefined) => {
     if (!action) return;
-    setSelected(action.key);
+    select(action.key);
     actions[action.kind](action.key);
   };
 
@@ -69,4 +77,10 @@ export function TestList({ tests, run, open, collapsed: saved, saveCollapsed }: 
       ))}
     </div>
   );
+}
+
+// The closed section that holds the row, if any. A section itself is never in a closed section.
+function closedSectionOf(collapsed: ReadonlySet<string>, selected: string | undefined): string | undefined {
+  if (selected === undefined) return undefined;
+  return prefixesOf(selected).find((key) => key !== selected && collapsed.has(key));
 }

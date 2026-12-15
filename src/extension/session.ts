@@ -1,5 +1,6 @@
 import { prefixesOf, resultKey } from "../shared/keys.js";
 import type {
+  Details,
   HelperCommand,
   HelperEvent,
   ResultEvent,
@@ -39,6 +40,12 @@ export class Session {
   private waiting: TestRequest[] = []; // asked for while the projects are loading
   private queue: QueuedRun[] = []; // the first one is running
   private lastRunKeys = new Set<string>();
+  // Not in the state, because the state is sent to the panel every 100 ms and output can be long.
+  private readonly details = new Map<string, Details>();
+
+  detailsOf(key: string): Details | undefined {
+    return this.details.get(key);
+  }
 
   receive(event: HelperEvent): HelperCommand | undefined {
     const { state } = this;
@@ -55,6 +62,7 @@ export class Session {
       case "phase":
         return this.setPhase(event.phase);
       case "result":
+        this.keepDetails(event);
         return this.addResult(event);
       case "runProblem":
         return addOnce(state.runProblems, event.message);
@@ -128,6 +136,11 @@ export class Session {
     for (const key of runs.flatMap(({ keys }) => keys)) this.state.pending[key] ??= "queued";
   }
 
+  // A test that runs again keeps its previous details until it has a result.
+  private keepDetails(event: ResultEvent): void {
+    if (event.status !== "running") setOrDelete(this.details, resultKey(event), event.details);
+  }
+
   private addResult(event: ResultEvent): undefined {
     const { state } = this;
     const { status, duration } = event;
@@ -163,4 +176,9 @@ function withProject(projects: TestProject[], project: TestProject): TestProject
 
 function addOnce(list: string[], text: string): undefined {
   if (!list.includes(text)) list.push(text);
+}
+
+function setOrDelete<T>(map: Map<string, T>, key: string, value: T | undefined): void {
+  if (value === undefined) map.delete(key);
+  else map.set(key, value);
 }

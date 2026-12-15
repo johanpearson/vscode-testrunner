@@ -36,14 +36,23 @@ internal sealed record ProblemEvent(string Message) : Event;
 
 internal sealed record PhaseEvent(RunPhase Phase) : Event;
 
-// The duration is in milliseconds. Case is null for a plain test.
+// The duration is in milliseconds. Case is null for a plain test, and Details for a running one.
 internal sealed record ResultEvent(
     string Path,
     string ClassName,
     string Method,
     TestStatus Status,
     double Duration,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Case? Case = null) : Event;
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Case? Case = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Details? Details = null) : Event;
+
+// What a test reported. Output is standard output, Errors standard error, and Info the framework's additional info.
+internal sealed record Details(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Message,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? StackTrace,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Output,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Errors,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Info);
 
 internal sealed record RunProblemEvent(string Message) : Event;
 

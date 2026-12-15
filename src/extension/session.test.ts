@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type {
   Case,
+  Details,
   HelperCommand,
   HelperEvent,
   Outcome,
+  ResultEvent,
   RunRequest,
   TestLocation,
   TestMethod,
@@ -57,7 +59,7 @@ const caseResult = (test: Case, status: "running" | Outcome): HelperEvent => ({
 const finished: HelperEvent = { kind: "finished" };
 const runAll: RunRequest = { kind: "run", prefix: "" };
 const run = (prefix: string): RunRequest => ({ kind: "run", prefix });
-const result = (method: string, status: "running" | Outcome, duration = 5): HelperEvent => ({
+const result = (method: string, status: "running" | Outcome, duration = 5): ResultEvent => ({
   kind: "result",
   path: "a",
   className: "Shop.Orders",
@@ -70,7 +72,7 @@ const result = (method: string, status: "running" | Outcome, duration = 5): Help
 function after(...inputs: (HelperEvent | RunRequest)[]) {
   const session = new Session();
   const sent = inputs.map((input) => give(session, input)).filter((command) => command !== undefined);
-  return { state: session.state, sent };
+  return { session, state: session.state, sent };
 }
 
 function give(session: Session, input: HelperEvent | RunRequest): HelperCommand | undefined {
@@ -276,7 +278,35 @@ const commands: { name: string; inputs: Inputs; sent: HelperCommand[] }[] = [
   },
 ];
 
+const failure: Details = { message: "Expected 1", stackTrace: "at One()", output: "hi" };
+const withDetails = (status: Outcome, details: Details): HelperEvent => ({ ...result("One", status), details });
+
+const details: { name: string; inputs: Inputs; expected: Details | undefined }[] = [
+  { name: "keeps the details of a result", inputs: [withDetails("failed", failure)], expected: failure },
+  { name: "has no details before a result", inputs: [result("One", "running")], expected: undefined },
+  {
+    name: "keeps the previous details while the test runs again",
+    inputs: [withDetails("failed", failure), result("One", "running")],
+    expected: failure,
+  },
+  {
+    name: "replaces the details with those of the next result",
+    inputs: [withDetails("failed", failure), withDetails("passed", { output: "ok" })],
+    expected: { output: "ok" },
+  },
+  {
+    name: "forgets the details when the next result has none",
+    inputs: [withDetails("failed", failure), result("One", "passed")],
+    expected: undefined,
+  },
+];
+
 describe("Session", () => {
+  it.each(details)("$name", ({ inputs, expected }) => {
+    const { session, state } = after(...loaded, runAll, ...inputs);
+    expect([session.detailsOf(one), JSON.stringify(state).includes(failure.message ?? "")]).toEqual([expected, false]);
+  });
+
   it.each(states)("$name", ({ inputs, expected }) => {
     const { state } = after(...inputs);
     expect({ ...state, ...expected }).toEqual(state);

@@ -1,5 +1,5 @@
 import { render } from "preact";
-import type { PanelMessage, PanelState } from "../shared/messages.js";
+import type { DetailsMessage, HostMessage, PanelMessage, PanelState } from "../shared/messages.js";
 import { App } from "./app.js";
 import "./panel.css";
 
@@ -11,10 +11,17 @@ declare function acquireVsCodeApi(): {
 
 const vscode = acquireVsCodeApi();
 
-window.addEventListener("message", ({ data }: MessageEvent<PanelState>) => {
+let state: PanelState | undefined;
+let details: DetailsMessage | undefined;
+
+window.addEventListener("message", ({ data }: MessageEvent<HostMessage>) => {
+  if (data.kind === "details") details = data;
+  else state = data;
+  if (!state) return;
   render(
     <App
-      state={data}
+      state={state}
+      details={details}
       send={(message) => vscode.postMessage(message)}
       collapsed={savedKeys()}
       saveCollapsed={(keys) => vscode.setState(keys)}
