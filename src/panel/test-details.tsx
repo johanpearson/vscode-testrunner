@@ -1,6 +1,7 @@
 import type { Details, Result } from "../shared/messages.js";
 import { statusTexts } from "./attributes.js";
 import { detailsSections } from "./details.js";
+import { Difference } from "./difference-view.js";
 import { formatDuration } from "./duration.js";
 import { Icon } from "./icon.js";
 import type { CaseRow, MethodRow } from "./rows.js";
@@ -24,6 +25,7 @@ export function TestDetails({ row: { title, status, duration }, result, details,
         <span>{title}</span>
       </h2>
       <p>{summary.join(", ")}</p>
+      {result && <Difference status={result.status} message={details?.message} />}
       {sections.map(({ name, heading, text }) => (
         <div key={name}>
           <h3>{heading}</h3>

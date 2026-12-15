@@ -293,6 +293,21 @@ button.icon:disabled {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.difference .expected {
+  background: var(--vscode-diffEditor-removedLineBackground, var(--vscode-diffEditor-removedTextBackground));
+}
+.difference .actual {
+  background: var(--vscode-diffEditor-insertedLineBackground, var(--vscode-diffEditor-insertedTextBackground));
+}
+.difference mark {
+  color: inherit;
+}
+.difference .expected mark {
+  background: var(--vscode-diffEditor-removedTextBackground);
+}
+.difference .actual mark {
+  background: var(--vscode-diffEditor-insertedTextBackground);
+}
 .hint {
   color: var(--vscode-descriptionForeground);
 }
