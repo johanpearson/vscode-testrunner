@@ -6,10 +6,11 @@ using Casetree.Helper;
 // The exit code of the dotnet command when a .NET version is missing. The extension explains both the same way.
 const int MissingDotnet = 150;
 
-// Messages are UTF-8. The console would use the system's own encoding.
+// Messages and logs are UTF-8. The console would use the system's own encoding.
 var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 using var input = new StreamReader(Console.OpenStandardInput(), utf8);
 using var output = new StreamWriter(Console.OpenStandardOutput(), utf8) { AutoFlush = true };
+Console.SetError(new StreamWriter(Console.OpenStandardError(), utf8) { AutoFlush = true });
 
 if (await NewestSdk() is not { } sdk)
 {

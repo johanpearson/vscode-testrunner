@@ -119,7 +119,7 @@ export class Session {
   private start(): HelperCommand | undefined {
     const [next] = this.queue;
     if (!next || this.state.run) return;
-    this.state.run = { phase: "building", failed: false };
+    this.state.run = { phase: "building", failed: false, projects: next.projects.length, tests: next.keys.length };
     this.state.runProblems = [];
     return { kind: "run", projects: next.projects };
   }

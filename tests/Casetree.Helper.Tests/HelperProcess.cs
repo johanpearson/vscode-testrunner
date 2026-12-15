@@ -91,7 +91,11 @@ internal sealed class HelperProcess : IDisposable
             CreateNoWindow = true,
             StandardInputEncoding = Utf8,
             StandardOutputEncoding = Utf8,
+            StandardErrorEncoding = Utf8,
         })!);
+
+    /// <summary>The lines the helper wrote to standard error so far.</summary>
+    public IReadOnlyCollection<string> Log => errors;
 
     public static async Task<List<HelperEvent>> Open(string folder)
     {

@@ -1,4 +1,11 @@
-export function Problems({ problems, where, open = false }: { problems: string[]; where: string; open?: boolean }) {
+interface ProblemsProps {
+  problems: string[];
+  where: string;
+  open?: boolean;
+  showOutput?: () => void;
+}
+
+export function Problems({ problems, where, open = false, showOutput }: ProblemsProps) {
   if (problems.length === 0) return null;
   return (
     <details class="problems" open={open}>
@@ -8,6 +15,11 @@ export function Problems({ problems, where, open = false }: { problems: string[]
       {problems.map((problem) => (
         <p key={problem}>{problem}</p>
       ))}
+      {showOutput && (
+        <button class="link" onClick={showOutput}>
+          Show output
+        </button>
+      )}
     </details>
   );
 }

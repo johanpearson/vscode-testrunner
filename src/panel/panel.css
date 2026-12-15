@@ -248,8 +248,10 @@ button.icon:disabled {
   padding: 4px 8px;
 }
 .phase {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin-left: 6px;
-  color: var(--vscode-descriptionForeground);
 }
 :is(button, summary):focus-visible {
   outline: 1px solid var(--vscode-focusBorder);

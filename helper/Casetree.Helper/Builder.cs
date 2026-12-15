@@ -72,6 +72,7 @@ internal sealed class Builder(string folder)
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
+        Log.Write($"{start.FileName} {string.Join(' ', arguments)}");
         using var process = Process.Start(start)!;
         await using var stopping = stop.Register(() => process.Kill(entireProcessTree: true));
         var lines = new ConcurrentQueue<string>();
@@ -86,9 +87,11 @@ internal sealed class Builder(string folder)
     {
         try
         {
-            while (await reader.ReadLineAsync() is { } line)
+            while (await reader.ReadLineAsync() is { } read)
             {
-                lines.Enqueue(line.TrimEnd());
+                var line = read.TrimEnd();
+                lines.Enqueue(line);
+                Log.Write(line);
             }
         }
         catch (Exception error) when (error is ObjectDisposedException or IOException)
