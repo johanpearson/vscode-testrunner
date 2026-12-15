@@ -57,6 +57,8 @@ const unreadable = [
     "a method without cases",
     '{"kind":"project","project":{"path":"a","name":"a","classes":[{"namespace":"","name":"T","methods":[{"name":"M"}]}]},"locations":[]}',
   ],
+  ["an attach event without a process", '{"kind":"attach","processId":"12","projectName":"A"}'],
+  ["an attach event without a project", '{"kind":"attach","processId":12}'],
   ["a case without a name", withCase({ fixture: "(1)" })],
   ["a case with a fixture that is not text", withCase({ name: "M", fixture: 1 })],
   ["a case with an occurrence that is not a number", withCase({ name: "M", occurrence: "2" })],
@@ -74,6 +76,7 @@ describe("parseHelperEvent", () => {
     { ...result, details: {} },
     { kind: "runProblem", message: "no" },
     { kind: "finished" },
+    { kind: "attach", processId: 12, projectName: "A" },
   ])("reads a $kind event", (event) => {
     expect(parseHelperEvent(JSON.stringify(event))).toEqual(event);
   });

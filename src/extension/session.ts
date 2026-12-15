@@ -2,11 +2,11 @@ import { prefixesOf, resultKey } from "../shared/keys.js";
 import type {
   Details,
   HelperCommand,
-  HelperEvent,
   ResultEvent,
   RunPhase,
   Run,
   RunRequest,
+  SessionEvent,
   TestProject,
   TestsState,
 } from "../shared/messages.js";
@@ -50,7 +50,7 @@ export class Session {
     return this.details.get(key);
   }
 
-  receive(event: HelperEvent): HelperCommand | undefined {
+  receive(event: SessionEvent): HelperCommand | undefined {
     const { state } = this;
     switch (event.kind) {
       case "project":

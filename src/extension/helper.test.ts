@@ -2,19 +2,21 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { HelperEvent } from "../shared/messages.js";
+import type { AttachEvent, HelperEvent } from "../shared/messages.js";
 import { type Helper, startHelper } from "./helper.js";
 
 // Runs a small Node script in place of the C# helper and resolves when it stops.
 function run(script: string, use: (helper: Helper) => void = () => undefined) {
   const events: HelperEvent[] = [];
   const logs: string[] = [];
-  return new Promise<{ events: HelperEvent[]; logs: string[]; stopped: string }>((resolve) => {
+  const attached: AttachEvent[] = [];
+  return new Promise<{ events: HelperEvent[]; logs: string[]; attached: AttachEvent[]; stopped: string }>((resolve) => {
     const helper = startHelper({
       command: [process.execPath, "-e", script],
       onEvent: (event) => events.push(event),
       log: { appendLine: (line) => logs.push(line) },
-      onStopped: (stopped) => resolve({ events, logs, stopped }),
+      debugger: { attach: (event) => attached.push(event) },
+      onStopped: (stopped) => resolve({ events, logs, attached, stopped }),
     });
     use(helper);
   });
@@ -39,6 +41,12 @@ describe("startHelper", () => {
       });`;
     const { events } = await run(script, (helper) => helper.send({ kind: "open", folder: "/shop" }));
     expect(events).toEqual([{ kind: "problem", message: '{"kind":"open","folder":"/shop"}\n' }]);
+  });
+
+  it("gives the debugger the test processes to attach to", async () => {
+    const attach = { kind: "attach", processId: 12, projectName: "A" };
+    const { events, attached } = await run(`console.log('${JSON.stringify(attach)}\\n{"kind":"loaded"}')`);
+    expect({ events, attached }).toEqual({ events: [{ kind: "loaded" }], attached: [attach] });
   });
 
   it("passes on each line the helper logs", async () => {
