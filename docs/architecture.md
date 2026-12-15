@@ -270,4 +270,4 @@ Limits:
 - If the opened folder itself has exactly one solution file, its projects are loaded. Otherwise every C# project in the folder is loaded, until #21 adds the solution picker.
 - Before a restore, tests that only have NUnit's `[Theory]` are not found, because xUnit has an attribute with the same name.
 - The panel creates an element for every row. #23 measures if it has to draw only the visible ones.
-- CI must keep one job named `check`, because the repo ruleset requires it. The jobs for the three operating systems run beside it, and `check` waits for them.
+- CI must keep one job named `check`, because the repo ruleset requires it. The Windows and Linux jobs run beside it, and `check` waits for them. macOS runs only when CI is started by hand (#33).
