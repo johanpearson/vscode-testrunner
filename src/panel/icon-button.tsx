@@ -9,7 +9,7 @@ interface IconButtonProps {
 }
 
 export function IconButton({ icon, label, disabled = false, focusable = true, onClick }: IconButtonProps) {
-  // A button in a row must not also select or collapse the row.
+  // A button in a row must not also select, collapse or open the row.
   const click = (event: Event) => {
     event.stopPropagation();
     onClick();
@@ -22,6 +22,7 @@ export function IconButton({ icon, label, disabled = false, focusable = true, on
       disabled={disabled}
       tabIndex={focusable ? 0 : -1}
       onClick={click}
+      onDblClick={(event) => event.stopPropagation()}
     >
       <Icon name={icon} />
     </button>

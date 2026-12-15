@@ -1,6 +1,6 @@
 # Architecture
 
-Casetree has three parts. This document covers what issues #6 and #7 built and the rules later issues must keep.
+Casetree has three parts. This document covers what issues #6, #7 and #9 built and the rules later issues must keep.
 
 ```mermaid
 flowchart LR
@@ -29,12 +29,12 @@ These types are the contract between the parts. They live in `src/shared/message
 
 The main ones are:
 
-| Message         | Content                                                                                                               |
-| --------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `HelperCommand` | `open` a folder, `run` a part of the tree, or `stop`                                                                  |
-| `HelperEvent`   | While loading: `project`, `problem`, `loaded`. During a run: `phase`, `result`, `runProblem`, `finished`              |
-| `PanelState`    | Everything the panel shows: the projects, the latest results, what is queued or running, and the problems             |
-| `PanelMessage`  | What the user asked for: `run` with a key prefix, `rerunFailed`, `repeatLast`, `stop`, or one of the notice's buttons |
+| Message         | Content                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `HelperCommand` | `open` a folder, `run` a part of the tree, or `stop`                                                                                     |
+| `HelperEvent`   | While loading: `project` with its locations, `problem`, `loaded`. During a run: `phase`, `result`, `runProblem`, `finished`              |
+| `PanelState`    | Everything the panel shows: the projects, the latest results, what is queued or running, and the problems                                |
+| `PanelMessage`  | What the user asked for: `run` with a key prefix, `rerunFailed`, `repeatLast`, `stop`, `open` with a key, or one of the notice's buttons |
 
 The host checks every line from the helper by hand in `parseHelperEvent`. The helper does the same for commands. The panel and the host come from the same build, so their messages are not checked.
 
@@ -51,6 +51,7 @@ src/
 │   ├── helper.ts           # starts the process, splits lines, explains why it stopped
 │   ├── events.ts           # parseHelperEvent
 │   ├── session.ts          # the tests, results and run queue of one opened folder
+│   ├── locations.ts        # where each class and method is, moved along with edits
 │   ├── select.ts           # the part of the projects with some keys
 │   ├── parts.ts            # what the Run Tests command offers
 │   └── throttle.ts         # limits how often the panel is updated
@@ -96,7 +97,7 @@ export function rowsOf(
 
 // panel/move.ts
 export interface Action {
-  kind: "select" | "toggle";
+  kind: "select" | "toggle" | "open";
   key: string;
 }
 export function move(press: { rows: Row[]; selected: string | undefined; key: string }): Action | undefined;
@@ -135,8 +136,10 @@ internal sealed record LoadedProject(
 
 internal static class TestReader
 {
-    public static IReadOnlyList<TestClass> Read(IReadOnlyList<Compilation> compilations);
+    public static IReadOnlyList<LocatedClass> Read(IReadOnlyList<Compilation> compilations);
 }
+
+internal sealed record LocatedClass(TestClass Class, IReadOnlyList<TestLocation> Locations);
 ```
 
 `TestReader` is the only code that decides what a test is. It takes one `Compilation` for each target framework and lists a test once. It does not care where the files came from. When a reference is missing, it recognizes attributes by name.
@@ -240,6 +243,26 @@ It was rejected because the host would have to know about engine IDs, which are 
 - Processes that a test starts itself were not tested with Stop.
 - On macOS, a test that reads standard input can take the helper's commands (#29).
 - The build uses the default configuration, and at most four projects run at once, until #21 adds settings.
+
+## Opening a test's source (#9)
+
+| State                                   | Owner          | Others                                               |
+| --------------------------------------- | -------------- | ---------------------------------------------------- |
+| Where a class or method is declared     | Helper         | Sends it with each `project` event                   |
+| Where it is now, after edits in VS Code | Extension host | The panel sends only `open` with a key, never a path |
+
+- `TestReader` gives each class and method the place of its name. An inherited method points to the class that declares it. A class with several parts points to the first one.
+- `Locations` moves a place when a change in VS Code adds or removes text before it. Each range in one change event is in the text before the event, so they are applied from the end of the file.
+- Lines and characters count from zero, as in Roslyn and VS Code.
+- Double-click and Enter open a class or a method. A single click only selects a row. The chevron of a class, and the arrow keys, open or close its section.
+
+The other shape put the place on each method in `TestProject`. It was rejected because the panel and the run command would carry file paths that only the host uses.
+
+Limits:
+
+- The helper reads files from disk. Places are wrong for a file with unsaved edits when the folder is loaded again, and for edits made while it loads. An edit that is closed without saving still moves the places, and a change outside VS Code does not. #11 fixes all of these when it reads the open documents.
+- A test that a derived class overrides without its attribute opens the base method.
+- Tests from a compiled base class have no place and open nothing.
 
 ## Limits
 

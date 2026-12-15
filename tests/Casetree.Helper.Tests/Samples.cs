@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Casetree.Helper.Tests;
 
-internal sealed record ExpectedTest(string Project, string Class, string Method, string Outcome)
+internal sealed record ExpectedTest(string Project, string Class, string Method, string Outcome, string File, int Line)
 {
     /// <summary>The method as the helper names it, without fixture arguments.</summary>
     public string Id => $"{Class.Split('(')[0]}.{Method}";

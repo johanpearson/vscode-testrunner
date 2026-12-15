@@ -33,12 +33,19 @@ describe("move", () => {
   it.each([
     { key: "ArrowLeft", collapsed: [], to: { kind: "toggle", key: price } },
     { key: "ArrowRight", collapsed: [price], to: { kind: "toggle", key: price } },
-    { key: "Enter", collapsed: [], to: { kind: "toggle", key: price } },
+    { key: "Enter", collapsed: [], to: { kind: "open", key: price } },
     { key: "a", collapsed: [], to: undefined },
   ])("$key on a section with collapsed $collapsed gives $to.kind", ({ key, collapsed, to }) => {
     expect(
       move({ rows: rowsOf({ projects: [shop], results: {}, pending: {} }, new Set(collapsed)), selected: price, key }),
     ).toEqual(to);
+  });
+
+  it("opens a test on Enter", () => {
+    expect(move({ rows: open, selected: `${price}Adds|`, key: "Enter" })).toEqual({
+      kind: "open",
+      key: `${price}Adds|`,
+    });
   });
 
   it("does nothing in an empty list", () => {

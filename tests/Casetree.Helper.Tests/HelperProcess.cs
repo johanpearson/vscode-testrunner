@@ -9,9 +9,12 @@ internal sealed record TestClass(string Namespace, string Name, string[] Methods
 
 internal sealed record TestProject(string Path, string Name, TestClass[] Classes);
 
+internal sealed record TestLocation(string ClassName, string? Method, string File, int Line, int Character);
+
 internal sealed record HelperEvent(
     string Kind,
     TestProject? Project,
+    TestLocation[]? Locations,
     string? Message,
     string? Path,
     string? ClassName,

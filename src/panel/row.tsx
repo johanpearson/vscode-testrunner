@@ -22,11 +22,17 @@ export function RowView({ row, id, selected, act, run }: RowProps) {
       role="treeitem"
       aria-selected={selected}
       {...attributesOf(row)}
-      onClick={() => act({ kind: row.kind === "section" ? "toggle" : "select", key: row.key })}
+      onClick={(event) => act({ kind: onChevron(event) ? "toggle" : "select", key: row.key })}
+      onDblClick={() => act({ kind: "open", key: row.key })}
     >
       {content}
       {/* The list is one stop for the Tab key, so this button is for the mouse. The Run Tests command does the same. */}
       <IconButton icon="run" label="Run" focusable={false} onClick={() => run(row.key)} />
     </div>
   );
+}
+
+// A click on a section's chevron opens or closes it. Anywhere else it only selects the row.
+function onChevron({ target }: MouseEvent): boolean {
+  return target instanceof Element && target.closest(".chevron") !== null;
 }

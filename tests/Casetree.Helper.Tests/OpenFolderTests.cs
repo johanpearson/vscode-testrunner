@@ -15,6 +15,23 @@ public sealed class OpenFolderTests
     }
 
     [Fact]
+    public async Task Locates_classes_and_methods_in_the_samples_also_when_inherited()
+    {
+        var events = await HelperProcess.Open(Samples.Path);
+
+        // A method whose cases all open the same line has that line itself. The others open their attributes.
+        var expected = Samples.NUnit()
+            .GroupBy(test => test.Id, test => $"{test.File}:{test.Line}")
+            .Where(lines => lines.Distinct().Count() == 1)
+            .ToDictionary(lines => lines.Key, lines => lines.First());
+        expected["Shop.Orders.WebOrderTests"] = "InheritedTests.cs:10";
+        var located = events[0].Locations!.ToDictionary(
+            location => location.Method is null ? location.ClassName : $"{location.ClassName}.{location.Method}",
+            location => $"{Path.GetFileName(location.File)}:{location.Line + 1}");
+        Assert.Equal(expected, expected.Keys.ToDictionary(name => name, name => located.GetValueOrDefault(name, "not found")));
+    }
+
+    [Fact]
     public async Task Reads_classes_of_a_project_that_was_never_restored_or_built()
     {
         using var folder = new TestFolder();

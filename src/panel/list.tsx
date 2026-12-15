@@ -8,11 +8,12 @@ import { sectionsOf } from "./sections.js";
 export interface ListProps {
   tests: TestsState;
   run: (prefix: string) => void;
+  open: (key: string) => void;
   collapsed: string[];
   saveCollapsed: (keys: string[]) => void;
 }
 
-export function TestList({ tests, run, collapsed: saved, saveCollapsed }: ListProps) {
+export function TestList({ tests, run, open, collapsed: saved, saveCollapsed }: ListProps) {
   const [collapsed, setCollapsed] = useState(() => new Set(saved));
   const [selected, setSelected] = useState<string>();
   const rows = useMemo(() => rowsOf(tests, collapsed), [tests, collapsed]);
@@ -25,13 +26,16 @@ export function TestList({ tests, run, collapsed: saved, saveCollapsed }: ListPr
     if (selectedId) document.getElementById(selectedId)?.scrollIntoView({ block: "nearest" });
   }, [selectedId]);
 
+  const toggle = (key: string) => {
+    const next = collapsed.symmetricDifference(new Set([key]));
+    setCollapsed(next);
+    saveCollapsed([...next]);
+  };
+  const actions: Record<Action["kind"], (key: string) => void> = { select: () => undefined, toggle, open };
   const act = (action: Action | undefined) => {
     if (!action) return;
     setSelected(action.key);
-    if (action.kind === "select") return;
-    const next = collapsed.symmetricDifference(new Set([action.key]));
-    setCollapsed(next);
-    saveCollapsed([...next]);
+    actions[action.kind](action.key);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
