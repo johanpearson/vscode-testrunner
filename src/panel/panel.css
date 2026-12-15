@@ -58,9 +58,18 @@ svg {
   }
 }
 
+.split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .list {
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  /* A double click opens a test and must not select its text (#48). */
+  user-select: none;
   overflow: auto;
   /* Keeps a selected method out from under the sticky header of its section. */
   scroll-padding-top: 46px;
@@ -262,13 +271,70 @@ button.icon:disabled {
   overflow-wrap: anywhere;
 }
 
-/* shortcut: a fixed height below the tree, until part 2 of #17 adds the splitter and the wide layout */
 .details {
   flex: none;
-  height: 40%;
+  height: var(--details);
   overflow: auto;
   padding: 8px 12px;
+}
+.splitter {
+  flex: none;
+  height: 4px;
+  cursor: row-resize;
+  touch-action: none;
+  outline: none;
   border-top: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border, transparent));
+}
+.splitter:is(:hover, :focus-visible, :active) {
+  background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder));
+}
+/* The same width as in app.tsx. */
+@media (min-width: 600px) {
+  .split {
+    flex-direction: row;
+  }
+  .details {
+    height: auto;
+    width: var(--details);
+  }
+  .splitter {
+    width: 4px;
+    height: auto;
+    cursor: col-resize;
+    border-top: none;
+    border-left: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border, transparent));
+  }
+}
+.totals {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.totals p {
+  margin: 0;
+}
+.ring {
+  width: 48px;
+  height: 48px;
+  transform: rotate(-90deg);
+  stroke-width: 6;
+  stroke-linecap: butt;
+}
+.ring .passed {
+  stroke: var(--vscode-testing-iconPassed);
+}
+.ring .failed {
+  stroke: var(--vscode-testing-iconFailed);
+}
+.ring .skipped {
+  stroke: var(--vscode-testing-iconSkipped);
+}
+.ring .notRun {
+  stroke: var(--vscode-testing-iconUnset, var(--vscode-disabledForeground));
+}
+.ring .track {
+  stroke: var(--vscode-editorWidget-border, var(--vscode-panel-border));
 }
 .details h2 {
   display: flex;

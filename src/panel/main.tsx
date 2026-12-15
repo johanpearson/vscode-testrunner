@@ -1,12 +1,13 @@
 import { render } from "preact";
 import type { DetailsMessage, HostMessage, PanelMessage, PanelState } from "../shared/messages.js";
 import { App } from "./app.js";
+import { type Saved, savedOf } from "./saved.js";
 import "./panel.css";
 
 declare function acquireVsCodeApi(): {
   postMessage(message: PanelMessage): void;
   getState(): unknown;
-  setState(collapsed: string[]): void;
+  setState(saved: Saved): void;
 };
 
 const vscode = acquireVsCodeApi();
@@ -23,16 +24,11 @@ window.addEventListener("message", ({ data }: MessageEvent<HostMessage>) => {
       state={state}
       details={details}
       send={(message) => vscode.postMessage(message)}
-      collapsed={savedKeys()}
-      saveCollapsed={(keys) => vscode.setState(keys)}
+      saved={savedOf(vscode.getState())}
+      save={(saved) => vscode.setState(saved)}
     />,
     document.body,
   );
 });
-
-function savedKeys(): string[] {
-  const saved = vscode.getState();
-  return Array.isArray(saved) ? saved.filter((key) => typeof key === "string") : [];
-}
 
 vscode.postMessage({ kind: "ready" });
