@@ -6,7 +6,7 @@ export type HelperCommand =
   | { kind: "stop" };
 
 export type HelperEvent =
-  | { kind: "project"; project: TestProject } // replaces the project with the same path
+  | { kind: "project"; project: TestProject; locations: TestLocation[] } // replaces the project with the same path
   | { kind: "loaded" }
   | { kind: "problem"; message: string }
   | { kind: "phase"; phase: RunPhase }
@@ -38,6 +38,15 @@ export interface TestClass {
   methods: string[]; // in source order, inherited methods included
 }
 
+// Where a class, or a method when there is one, is declared. Line and character count from zero.
+export interface TestLocation {
+  className: string; // with its namespace
+  method?: string;
+  file: string;
+  line: number;
+  character: number;
+}
+
 export interface Result {
   status: Outcome;
   duration: number;
@@ -62,4 +71,6 @@ export type PanelState =
 export type RunRequest =
   { kind: "run"; prefix: string } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
 
-export type PanelMessage = { kind: "ready" | "restart" | "trust" | "openFolder" } | RunRequest;
+// open: the source of the class or method with this key.
+export type PanelMessage =
+  { kind: "ready" | "restart" | "trust" | "openFolder" } | { kind: "open"; key: string } | RunRequest;

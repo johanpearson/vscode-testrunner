@@ -5,7 +5,7 @@ import { noticeOf } from "./notice.js";
 import { Problems } from "./problems.js";
 import { Toolbar } from "./toolbar.js";
 
-interface AppProps extends Omit<ListProps, "tests" | "run"> {
+interface AppProps extends Omit<ListProps, "tests" | "run" | "open"> {
   state: PanelState;
   send: Send;
 }
@@ -20,7 +20,14 @@ export function App({ state, send, ...list }: AppProps) {
       {!message && <Toolbar state={state} send={send} />}
       <Problems problems={state.problems} where="while reading the projects" />
       <Problems problems={state.runProblems} where="in the last run" open />
-      {message ?? <TestList tests={state} run={(prefix) => send({ kind: "run", prefix })} {...list} />}
+      {message ?? (
+        <TestList
+          tests={state}
+          run={(prefix) => send({ kind: "run", prefix })}
+          open={(key) => send({ kind: "open", key })}
+          {...list}
+        />
+      )}
     </>
   );
 }

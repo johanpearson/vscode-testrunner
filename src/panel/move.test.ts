@@ -41,6 +41,13 @@ describe("move", () => {
     ).toEqual(to);
   });
 
+  it("opens a test on Enter", () => {
+    expect(move({ rows: open, selected: `${price}Adds|`, key: "Enter" })).toEqual({
+      kind: "open",
+      key: `${price}Adds|`,
+    });
+  });
+
   it("does nothing in an empty list", () => {
     expect(move({ rows: [], selected: undefined, key: "ArrowDown" })).toBeUndefined();
   });

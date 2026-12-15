@@ -1,6 +1,6 @@
 # Architecture
 
-Casetree has three parts. This document covers what issues #6 and #7 built and the rules later issues must keep.
+Casetree has three parts. This document covers what issues #6, #7 and #9 built and the rules later issues must keep.
 
 ```mermaid
 flowchart LR
@@ -29,12 +29,12 @@ These types are the contract between the parts. They live in `src/shared/message
 
 The main ones are:
 
-| Message         | Content                                                                                                               |
-| --------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `HelperCommand` | `open` a folder, `run` a part of the tree, or `stop`                                                                  |
-| `HelperEvent`   | While loading: `project`, `problem`, `loaded`. During a run: `phase`, `result`, `runProblem`, `finished`              |
-| `PanelState`    | Everything the panel shows: the projects, the latest results, what is queued or running, and the problems             |
-| `PanelMessage`  | What the user asked for: `run` with a key prefix, `rerunFailed`, `repeatLast`, `stop`, or one of the notice's buttons |
+| Message         | Content                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `HelperCommand` | `open` a folder, `run` a part of the tree, or `stop`                                                                                     |
+| `HelperEvent`   | While loading: `project` with its locations, `problem`, `loaded`. During a run: `phase`, `result`, `runProblem`, `finished`              |
+| `PanelState`    | Everything the panel shows: the projects, the latest results, what is queued or running, and the problems                                |
+| `PanelMessage`  | What the user asked for: `run` with a key prefix, `rerunFailed`, `repeatLast`, `stop`, `open` with a key, or one of the notice's buttons |
 
 The host checks every line from the helper by hand in `parseHelperEvent`. The helper does the same for commands. The panel and the host come from the same build, so their messages are not checked.
 
@@ -51,6 +51,7 @@ src/
 │   ├── helper.ts           # starts the process, splits lines, explains why it stopped
 │   ├── events.ts           # parseHelperEvent
 │   ├── session.ts          # the tests, results and run queue of one opened folder
+│   ├── locations.ts        # where each class and method is, moved along with edits
 │   ├── select.ts           # the part of the projects with some keys
 │   ├── parts.ts            # what the Run Tests command offers
 │   └── throttle.ts         # limits how often the panel is updated
@@ -240,6 +241,25 @@ It was rejected because the host would have to know about engine IDs, which are 
 - Processes that a test starts itself were not tested with Stop.
 - On macOS, a test that reads standard input can take the helper's commands (#29).
 - The build uses the default configuration, and at most four projects run at once, until #21 adds settings.
+
+## Opening a test's source (#9)
+
+| State                                   | Owner          | Others                                               |
+| --------------------------------------- | -------------- | ---------------------------------------------------- |
+| Where a class or method is declared     | Helper         | Sends it with each `project` event                   |
+| Where it is now, after edits in VS Code | Extension host | The panel sends only `open` with a key, never a path |
+
+- `TestReader` gives each class and method the place of its name. An inherited method points to the class that declares it. A class with several parts points to the first one.
+- `Locations` moves a place when a change in VS Code adds or removes text before it. Each range in one change event is in the text before the event, so they are applied from the end of the file.
+- Lines and characters count from zero, as in Roslyn and VS Code.
+- Double-click opens a class or a method. Enter opens a method. Enter on a class still opens or closes its section.
+
+The other shape put the place on each method in `TestProject`. It was rejected because the panel and the run command would carry file paths that only the host uses.
+
+Limits:
+
+- An edit that is closed without saving still moves the places, and a file that changes outside VS Code does not move them. Both are fixed when #11 reads files again.
+- Tests from a compiled base class have no place and open nothing.
 
 ## Limits
 

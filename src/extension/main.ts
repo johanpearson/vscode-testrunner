@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as vscode from "vscode";
 import type { PanelMessage, PanelState, RunRequest } from "../shared/messages.js";
 import { type Helper, startHelper } from "./helper.js";
+import type { Edit } from "./locations.js";
 import { pageHtml } from "./page.js";
 import { partsOf } from "./parts.js";
 import { Session } from "./session.js";
@@ -11,6 +12,7 @@ import { throttle } from "./throttle.js";
 export interface CasetreeApi {
   state(): PanelState;
   panelShown(): boolean;
+  open(key: string): Promise<void>;
 }
 
 export function activate(context: vscode.ExtensionContext): CasetreeApi {
@@ -21,8 +23,11 @@ export function activate(context: vscode.ExtensionContext): CasetreeApi {
     vscode.window.registerWebviewViewProvider("casetree.panel", panel),
     vscode.workspace.onDidGrantWorkspaceTrust(() => panel.load()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => panel.load()),
+    vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) =>
+      panel.edited(document.uri.fsPath, contentChanges),
+    ),
   );
-  return { state: () => panel.state, panelShown: () => panel.shown };
+  return { state: () => panel.state, panelShown: () => panel.shown, open: (key) => panel.openSource(key) };
 }
 
 class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
@@ -78,6 +83,19 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     this.helper?.dispose();
     this.helper = undefined;
     this.session = undefined;
+  }
+
+  edited(file: string, edits: readonly Edit[]): void {
+    this.session?.locations.edit(file, edits);
+  }
+
+  async openSource(key: string): Promise<void> {
+    const location = this.session?.locations.get(key);
+    if (!location) return;
+    const position = new vscode.Position(location.line, location.character);
+    await vscode.window.showTextDocument(vscode.Uri.file(location.file), {
+      selection: new vscode.Range(position, position),
+    });
   }
 
   commands(): vscode.Disposable[] {
@@ -136,6 +154,8 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       case "openFolder":
         void vscode.commands.executeCommand("workbench.action.files.openFolder");
         return;
+      case "open":
+        return void this.openSource(message.key);
       default:
         return this.request(message);
     }

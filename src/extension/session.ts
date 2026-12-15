@@ -8,6 +8,7 @@ import type {
   TestProject,
   TestsState,
 } from "../shared/messages.js";
+import { Locations } from "./locations.js";
 import { select } from "./select.js";
 
 // A request that says which tests to run.
@@ -27,6 +28,7 @@ export class Session {
     runProblems: [],
     canRepeat: false,
   };
+  readonly locations = new Locations();
   private waiting: TestRequest[] = []; // asked for while the projects are loading
   private queue: TestProject[][] = []; // the first one is running
   private lastRunKeys = new Set<string>();
@@ -36,6 +38,7 @@ export class Session {
     switch (event.kind) {
       case "project":
         state.projects = withProject(state.projects, event.project);
+        this.locations.replace(event.project.path, event.locations);
         return this.markQueued(this.waiting.map((request) => this.testsOf(request)));
       case "loaded":
         return this.finishLoading();

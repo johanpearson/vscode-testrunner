@@ -23,6 +23,7 @@ export function RowView({ row, id, selected, act, run }: RowProps) {
       aria-selected={selected}
       {...attributesOf(row)}
       onClick={() => act({ kind: row.kind === "section" ? "toggle" : "select", key: row.key })}
+      onDblClick={() => act({ kind: "open", key: row.key })}
     >
       {content}
       {/* The list is one stop for the Tab key, so this button is for the mouse. The Run Tests command does the same. */}

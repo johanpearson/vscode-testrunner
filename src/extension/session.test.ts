@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { HelperCommand, HelperEvent, Outcome, RunRequest, TestProject, TestsState } from "../shared/messages.js";
+import type {
+  HelperCommand,
+  HelperEvent,
+  Outcome,
+  RunRequest,
+  TestLocation,
+  TestProject,
+  TestsState,
+} from "../shared/messages.js";
 import { Session } from "./session.js";
 
 const project = (path: string, ...methods: string[]): TestProject => ({
@@ -11,7 +19,12 @@ const a = project("a", "One", "Two");
 const b = project("b", "Three");
 const [one, two, three] = ["a|Shop.Orders|One|", "a|Shop.Orders|Two|", "b|Shop.Orders|Three|"];
 
-const loading: HelperEvent[] = [a, b].map((item) => ({ kind: "project", project: item }));
+const projectEvent = (item: TestProject, locations: TestLocation[] = []): HelperEvent => ({
+  kind: "project",
+  project: item,
+  locations,
+});
+const loading: HelperEvent[] = [a, b].map((item) => projectEvent(item));
 const loaded: HelperEvent[] = [...loading, { kind: "loaded" }];
 const finished: HelperEvent = { kind: "finished" };
 const runAll: RunRequest = { kind: "run", prefix: "" };
@@ -52,7 +65,7 @@ const states: { name: string; inputs: Inputs; expected: Partial<TestsState> }[] 
   { name: "adds projects while loading", inputs: loading, expected: { loading: true, projects: [a, b] } },
   {
     name: "replaces a project in place",
-    inputs: [...loading, { kind: "project", project: project("a", "Renamed") }],
+    inputs: [...loading, projectEvent(project("a", "Renamed"))],
     expected: { projects: [project("a", "Renamed"), b] },
   },
   { name: "stops loading", inputs: [{ kind: "loaded" }], expected: { loading: false } },
@@ -166,7 +179,7 @@ const commands: { name: string; inputs: Inputs; sent: HelperCommand[] }[] = [
       finished,
       run("a|"),
       finished,
-      { kind: "project", project: project("a", "Two", "New") },
+      projectEvent(project("a", "Two", "New")),
       { kind: "repeatLast" },
     ],
     sent: [runs(a, b), runs(a), runs(project("a", "Two"))],
@@ -182,5 +195,12 @@ describe("Session", () => {
 
   it.each(commands)("$name", ({ inputs, sent }) => {
     expect(after(...inputs).sent).toEqual(sent);
+  });
+
+  it("locates the tests of a project", () => {
+    const session = new Session();
+    const location = { file: "a.cs", line: 1, character: 2 };
+    session.receive(projectEvent(a, [{ className: "Shop.Orders", method: "One", ...location }]));
+    expect(session.locations.get(one)).toEqual(location);
   });
 });

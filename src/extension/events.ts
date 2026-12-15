@@ -13,14 +13,14 @@ const phases: unknown[] = ["building", "testing"] satisfies RunPhase[];
 const statuses: unknown[] = ["running", "passed", "failed", "skipped"] satisfies ResultEvent["status"][];
 
 const isEvent: Record<HelperEvent["kind"], (event: Record<string, unknown>) => boolean> = {
-  project: (event) => isTestProject(event["project"]),
+  project: (event) => isTestProject(event["project"]) && isList(event["locations"], isTestLocation),
   loaded: () => true,
   problem: (event) => isText(event["message"]),
   phase: (event) => phases.includes(event["phase"]),
   result: (event) =>
     ["path", "className", "method"].every((name) => isText(event[name])) &&
     statuses.includes(event["status"]) &&
-    typeof event["duration"] === "number",
+    isNumber(event["duration"]),
   runProblem: (event) => isText(event["message"]),
   finished: () => true,
 };
@@ -53,10 +53,25 @@ function isText(value: unknown): value is string {
   return typeof value === "string";
 }
 
+function isTestLocation(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { className, method, file, line, character } = value;
+  return (
+    [className, file].every(isText) && [line, character].every(isNumber) && (method === undefined || isText(method))
+  );
+}
+
+function isNumber(value: unknown): value is number {
+  return typeof value === "number";
+}
+
+function isList(value: unknown, isItem: (item: unknown) => boolean): boolean {
+  return Array.isArray(value) && value.every(isItem);
+}
+
 function hasShape<T>({ texts, list, isItem }: Shape<T>): (value: unknown) => value is T {
   return (value): value is T => {
     if (!isRecord(value)) return false;
-    const items = value[list];
-    return texts.every((key) => isText(value[key])) && Array.isArray(items) && items.every(isItem);
+    return texts.every((key) => isText(value[key])) && isList(value[list], isItem);
   };
 }
