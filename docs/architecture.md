@@ -406,8 +406,19 @@ The user accepted these on 2026-12-15.
 - `menuContextOf` moved from `main.ts` to `menu.ts` and got a test, to make room for the new messages under code-ratchet's function limit.
 - The reviewer found that details were posted at once while the state waits up to 100 ms, so new details briefly showed under the old status. The host now marks them changed when a finished result of the key arrives, and posts them right after the state in the same throttled post. A running result no longer posts them.
 
+### Expected and actual difference (part 2)
+
+The user accepted this design on 2026-12-15, see the comment on #17. It is the first of the two PRs of part 2. The splitter, the layout beside the tree, #48 and #50 follow in the second.
+
+- `differenceOf(message)` in `src/panel/difference.ts` is a pure function. It finds an `Expected:` line followed directly by `But was:` (NUnit) or `Actual:` (xUnit), so a custom message line that starts with `Expected:` is skipped. It returns `undefined` without such a pair, or when the values are empty or equal.
+- A value in quotes, with xUnit's `···` outside them, has its escaped newlines, tabs and backslashes read left to right, then is split into lines. The diff is a plain LCS by line, then by character inside each changed pair, paired in order.
+- `Difference` in `difference-view.tsx` shows it above the message, only for a failed test. The message stays as it is.
+- Above 2,000 × 2,000 cells, lines are shown as all changed and characters are not marked, so a huge value cannot keep the panel busy. The diff is computed again only when the message or status changes.
+- The spec reviewer found that a Windows path such as `"C:\\temp\\new"` was split at `\n`, that a custom `Expected:` line was paired with the framework's actual value, and that the size guard marked every character. All three are fixed and tested.
+
 ### Limits
 
+- The values are what the framework printed, which it may have shortened. Only the frameworks' own English labels are found.
 - Message and stack trace keep their start when cut. Output, errors and additional info keep their end.
 - Only English stack traces have links, because the pattern is `at … in <file>:line N`. A build with `/_/` paths, such as one with `ContinuousIntegrationBuild`, gives links that show the error.
 - A summary counts finished results, like a section. A queued or running test counts with its previous result, or as not run.
