@@ -3,6 +3,8 @@
 # not run, e.g. no origin/main) only warns the user and does not block.
 # After a pass it saves the working tree's hash. The next stop skips when the tree
 # is unchanged and otherwise runs only the checks for the files that changed since.
+# Each check's start, end and exit code go to casetree-stop.log in the git dir, so
+# a hung run shows which check never ended.
 
 $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -12,6 +14,11 @@ $csArea = '^(helper|tests|samples)/|\.(cs|csproj|slnx|props)$|^(global|dotnet-to
 $csOnly = '\.(cs|csproj|slnx|props)$'
 $gitDir = git rev-parse --git-dir
 $state = Join-Path $gitDir 'casetree-stop-pass'
+$log = Join-Path $gitDir 'casetree-stop.log'
+
+function Write-Log([string] $line) {
+  Add-Content -Path $log -Value "$(Get-Date -Format o) $line" -Encoding ascii
+}
 
 # Hashes tracked and untracked files, ignored ones left out, without touching the real index.
 function Get-TreeHash {
@@ -33,8 +40,11 @@ function Get-ChangedFiles([string] $last, [string] $tree) {
 }
 
 function Invoke-Check([string] $command) {
+  Write-Log "start $command"
   $output = cmd /c "$command 2>&1" | Out-String
-  [pscustomobject]@{ Command = $command; Code = $LASTEXITCODE; Output = $output }
+  $code = $LASTEXITCODE
+  Write-Log "end   $command exit $code"
+  [pscustomobject]@{ Command = $command; Code = $code; Output = $output }
 }
 
 function Format-Failure($result) {
@@ -46,6 +56,8 @@ $tree = Get-TreeHash
 $last = if (Test-Path $state) { (Get-Content $state -Raw).Trim() }
 if ($last -eq $tree) { exit 0 }
 
+# Keeps the log short: the previous runs' tail plus this one.
+if (Test-Path $log) { Set-Content -Path $log -Value (Get-Content $log -Tail 200) -Encoding ascii }
 $changed = Get-ChangedFiles $last $tree
 $runAll = $null -eq $changed
 $runCs = $runAll -or @($changed -match $csArea).Count -gt 0
@@ -62,6 +74,7 @@ if ($runCs) {
   $ratchets += 'npm run -s quality:cs'
 }
 
+Write-Log "run tree $tree (C#: $runCs, TypeScript: $runTs)"
 $failures = @()
 foreach ($command in $checks) {
   $result = Invoke-Check $command
