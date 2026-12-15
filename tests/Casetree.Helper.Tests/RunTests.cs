@@ -297,6 +297,7 @@ public sealed class RunTests
             class Tests
             {
                 [Test] public void Fails() { Console.WriteLine("out"); Console.Error.WriteLine("err"); Assert.That(1, Is.EqualTo(2)); }
+                [Test] public void Throws() => throw new InvalidOperationException("boom");
                 [Test] public void Fails_twice() => Assert.Multiple(() => { Assert.That(1, Is.EqualTo(2)); Assert.That(3, Is.EqualTo(4)); });
                 [Test] public void Fails_on_old() => Fails_on(8);
                 [Test] public void Fails_on_new() => Fails_on(10);
@@ -319,6 +320,7 @@ public sealed class RunTests
         Assert.Multiple(
             () => Assert.Contains("Expected: 2", details["Fails"].Message),
             () => Assert.Equal(1, Regex.Count(details["Fails"].StackTrace!, @"Tests\.Fails\(\) in .*A\.cs:line \d+")),
+            () => Assert.Equal(1, Regex.Count(details["Throws"].StackTrace!, @"Tests\.Throws\(\) in .*A\.cs:line \d+")),
             () => Assert.Equal(2, Regex.Count(details["Fails_twice"].StackTrace!, @"<Fails_twice>b__\w+\(\) in .*A\.cs:line \d+")),
             () => Assert.Equal("out", details["Fails"].Output!.Trim()),
             () => Assert.Equal("err", details["Fails"].Errors!.Trim()),

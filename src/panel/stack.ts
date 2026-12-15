@@ -4,7 +4,8 @@ export interface Frame {
 }
 
 // .NET writes "at Method() in <file>:line <n>". A method name has no " in ", a folder can.
-const withSource = /^\s*at .+? in (?<file>.+):line (?<line>\d+)\s*$/;
+// NUnit puts "1) " before the first frame of each failure in a test with several.
+const withSource = /^\s*(?:\d+\)\s*)?at .+? in (?<file>.+):line (?<line>\d+)\s*$/;
 
 export function framesOf(stackTrace: string): Frame[] {
   return stackTrace
