@@ -394,6 +394,7 @@ type HostMessage = PanelState | { kind: "details"; key: string; details: Details
 - `PanelState` carries no details, because the host sends it every 100 ms and output can be long. Only the details of the selected row are ever in the page.
 - A test that is queued or running keeps showing its previous details.
 - A stack frame with `in <file>:line N` is a link. A file that is not there shows the same error as opening a source.
+- NUnit's adapter adds each failure's trace as `1) …`, `2) …` after the test's own trace. The helper drops a lone `1)` that repeats that trace (#54), and a frame after `N)` is still a link.
 - A class or a method with cases shows a summary: counts, not run, total duration and up to 50 failed tests.
 
 ### Changes made during the work
