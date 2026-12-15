@@ -35,7 +35,7 @@ public sealed class DebugTests
     [Fact]
     public async Task Stops_when_the_debug_session_ends_during_a_test()
     {
-        using var run = await Debugging.Start(("A", "class Tests { [Test] public void Never_ends() => System.Threading.Thread.Sleep(-1); }"));
+        using var run = await Debugging.Start(new Project("A", "class Tests { [Test] public void Never_ends() => System.Threading.Thread.Sleep(-1); }"));
         await run.Helper.Send(new { kind = "attached" }, until: "result");
 
         await run.Helper.Send(new { kind = "debugEnded", processId = run.TestProcess!.Id }, until: "finished");
@@ -47,7 +47,7 @@ public sealed class DebugTests
     [Fact]
     public async Task Debugs_one_project_after_the_other()
     {
-        using var run = await Debugging.Start(("A", Works), ("B", "class OtherTests { [Test] public void Works() { } }"));
+        using var run = await Debugging.Start(new("A", Works), new("B", "class OtherTests { [Test] public void Works() { } }"));
 
         var second = await run.Helper.Send(new { kind = "attached" }, until: "attach");
         Assert.True(run.TestProcess!.WaitForExit(TimeSpan.FromSeconds(30)), "The first test process is still running.");
@@ -57,6 +57,19 @@ public sealed class DebugTests
         Assert.Contains(second, e => e.Kind == "result" && e.Status == "passed");
         Assert.Equal(["OtherTests.Works passed", "Tests.Works passed"], run.Waiting.Concat(second).Concat(events).Statuses());
     }
+
+    [Fact]
+    public async Task Debugs_only_the_newest_target_framework()
+    {
+        using var run = await Debugging.Start(
+            new Project("A", "class Tests { [Test] public void On_10() => Assert.That(Environment.Version.Major, Is.EqualTo(10)); }", "net8.0;net10.0"));
+
+        var events = await run.Helper.Send(new { kind = "attached" }, until: "finished");
+
+        Assert.Equal(["Tests.On_10 passed"], events.Statuses());
+    }
+
+    private sealed record Project(string Name, string Tests, string Framework = "net10.0");
 
     /// <summary>A debug run of the projects, up to the first attach event and its waiting test process.</summary>
     private sealed class Debugging : IDisposable
@@ -70,12 +83,12 @@ public sealed class DebugTests
         // Read at once, so that a test process that is gone fails the test.
         public Process? TestProcess { get; private set; }
 
-        public static async Task<Debugging> Start(params (string Name, string Tests)[] projects)
+        public static async Task<Debugging> Start(params Project[] projects)
         {
             var run = new Debugging();
-            foreach (var (name, tests) in projects is [] ? [("A", Works)] : projects)
+            foreach (var project in projects is [] ? [new("A", Works)] : projects)
             {
-                run.folder.AddRunnableProject(name, tests);
+                run.folder.AddRunnableProject(project.Name, project.Tests, project.Framework);
             }
 
             await run.Helper.Start(await run.Helper.Load(run.folder.Path), debug: true);

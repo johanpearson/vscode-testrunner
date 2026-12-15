@@ -42,6 +42,11 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
         try
         {
             var runs = await Build(selected, stop);
+            if (debugger is not null)
+            {
+                runs = [.. runs.Select(run => run with { Assemblies = TargetFrameworks.Newest(run.Assemblies) })];
+            }
+
             if (runs.Count > 0)
             {
                 write(new PhaseEvent(RunPhase.Testing));
