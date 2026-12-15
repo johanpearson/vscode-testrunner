@@ -154,7 +154,7 @@ internal sealed record LocatedClass(TestClass Class, IReadOnlyList<TestLocation>
 
 `ProjectLoader` uses `MSBuildWorkspace`, Roslyn's own project loader. It loads projects one at a time, and each project is shown when it is ready. Projects without tests are not shown.
 
-The helper is published once, without a platform-specific executable, and started with `dotnet Casetree.Helper.dll`. Standard output carries only events. Logs go to standard error.
+The helper is published once, without a platform-specific executable, and started with `dotnet Casetree.Helper.dll`. Standard output carries only events. Logs go to standard error through `Log.Write`, and the extension shows them in the "Casetree" Output channel (#51).
 
 ## Measurements behind these choices
 
@@ -446,6 +446,24 @@ Changes made during the work, accepted by the user on 2026-12-15 when they asked
 - A summary counts finished results, like a section. A queued or running test counts with its previous result, or as not run.
 
 The other shape let the panel ask again when it saw in `PanelState` that the key was no longer pending. It was rejected because the throttle can merge "queued" and "done" of a fast test, so the panel would miss the change.
+
+## Showing what a run does (#51)
+
+The toolbar says "Building 3 projects…" and then "Running 12 tests…", with a spinner. `Session` counts the projects and keys of a run when it starts and puts them in `Run`. The counts do not change during the run, also when the engine finds more cases. `phaseText` in `src/panel/phase.ts` makes the text.
+
+The "Casetree" Output channel shows every line the helper writes to standard error. `startHelper` takes anything with `appendLine`, and `main.ts` passes the channel. The helper logs "Run started" with the date, the projects it builds, the `dotnet build` command with its arguments, each build line as it reads it, and "Run finished", also when the run was stopped or failed. Its standard error is UTF-8, like its standard output. The channel keeps earlier runs and never opens by itself. When the last run has problems, a "Show output" link under them sends `showOutput`, which opens it.
+
+The other shape sent log lines as a `log` event on standard output through `Session`. It was rejected because the session has no use for them, and standard error already carried the helper's logs.
+
+### Changes made during the work
+
+- `startHelper` takes `log: { appendLine }` instead of the sketched `onLog` callback, because the callback put `main.ts` over code-ratchet's function limit. Accepted by the user.
+
+### Limits
+
+- The build lines come from `dotnet build`'s console, which uses the system's own encoding, so a character it cannot show is a `?` in the channel. The build errors in the panel still come from the UTF-8 log file.
+- When the helper crashes, its stop message ends with its last line on standard error. After a build without a crash message, that can be a build line.
+- Nothing tests that build lines arrive while the build runs rather than at its end. The code writes each line as it reads it.
 
 ## Limits
 

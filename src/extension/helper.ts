@@ -11,6 +11,7 @@ export interface Helper {
 interface HelperOptions {
   command: [string, ...string[]];
   onEvent: (event: HelperEvent) => void;
+  log?: { appendLine(line: string): void }; // gets each line the helper writes to standard error
   onStopped: (message: string) => void;
 }
 
@@ -19,7 +20,7 @@ const missingSdk = "Casetree needs the .NET 10 SDK or later. Install it from htt
 // The dotnet command exits with one of these when the .NET version the helper needs is not installed.
 const missingRuntimeCodes = [150, 0x80008096];
 
-export function startHelper({ command: [file, ...args], onEvent, onStopped }: HelperOptions): Helper {
+export function startHelper({ command: [file, ...args], onEvent, log, onStopped }: HelperOptions): Helper {
   const child = spawn(file, args, { windowsHide: true });
   let disposed = false;
   let lastError = "";
@@ -34,6 +35,7 @@ export function startHelper({ command: [file, ...args], onEvent, onStopped }: He
   });
   createInterface(child.stderr).on("line", (line) => {
     lastError = line || lastError;
+    log?.appendLine(line);
   });
   // Writing to a helper that just stopped fails. The close event already reports that.
   child.stdin.on("error", () => undefined);

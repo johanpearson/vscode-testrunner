@@ -62,7 +62,7 @@ internal sealed class TestRun(
         try
         {
             console.StartSession();
-            Log("VSTest session started");
+            Log.Write("VSTest session started");
             using var stopping = stop.Register(() => _ = end.Value);
             if (matchers.Count > 0)
             {
@@ -70,7 +70,7 @@ internal sealed class TestRun(
             }
 
             stop.ThrowIfCancellationRequested();
-            Log($"Discovered {found.Count} tests");
+            Log.Write($"Discovered {found.Count} tests");
             ReportCases();
             var cases = listed.Where(test => IsSelected(test.Key)).ToList();
             tallies = cases.GroupBy(test => test.Key).ToDictionary(test => test.Key, test => new Tally(test.Key, test.Count()));
@@ -243,5 +243,4 @@ internal sealed class TestRun(
         _ => TestStatus.Skipped,
     };
 
-    private static void Log(string message) => Console.Error.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {message}");
 }

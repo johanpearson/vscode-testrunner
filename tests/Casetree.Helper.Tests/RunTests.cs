@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Casetree.Helper.Tests;
 
 [Collection(nameof(Runs))]
@@ -13,6 +15,30 @@ public sealed class RunTests
 
         Assert.Equal(Samples.NUnit().GroupBy(test => test.Id, test => test.Outcome).Select(Expected).Order(), events.Statuses());
         Assert.DoesNotContain(events, e => e.Kind == "runProblem");
+    }
+
+    [Fact]
+    public async Task Logs_the_build_command_its_output_and_the_end_of_the_run()
+    {
+        using var helper = HelperProcess.Start();
+        var project = (await helper.Load(Samples.Path))[0].Project!;
+
+        await helper.Run(project);
+
+        string[] expected = [@" build .*tests\.proj", @"NUnit\.Sample -> .*NUnit\.Sample\.dll", "Run finished"];
+        Assert.All(expected, pattern => Assert.Contains(helper.Log, line => Regex.IsMatch(line, pattern)));
+    }
+
+    [Fact]
+    public async Task Logs_the_projects_in_UTF8_and_the_end_of_a_run_that_built_nothing()
+    {
+        using var helper = HelperProcess.Start();
+        await helper.Load(Samples.Path);
+
+        await helper.Run(new TestProject("/räksmörgås 🦐.csproj", "räksmörgås 🦐", []));
+
+        string[] expected = [@"Run started \d{4}-\d{2}-\d{2}", "Building 1 projects: /räksmörgås 🦐.csproj", "Run finished"];
+        Assert.All(expected, pattern => Assert.Contains(helper.Log, line => Regex.IsMatch(line, pattern)));
     }
 
     [Fact]

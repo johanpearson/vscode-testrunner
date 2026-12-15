@@ -117,10 +117,10 @@ const states: { name: string; inputs: Inputs; expected: Partial<TestsState> }[] 
     expected: { problems: ["x"] },
   },
   {
-    name: "starts by building",
+    name: "starts by building, and counts the projects and tests of the run",
     inputs: [...loaded, run("a|")],
     expected: {
-      run: { phase: "building", failed: false },
+      run: { phase: "building", failed: false, projects: 1, tests: 2 },
       pending: { [one]: "queued", [two]: "queued" },
       canRepeat: true,
     },
@@ -129,7 +129,7 @@ const states: { name: string; inputs: Inputs; expected: Partial<TestsState> }[] 
     name: "follows the tests while they run",
     inputs: [...loaded, runAll, { kind: "phase", phase: "testing" }, result("One", "passed"), result("Two", "running")],
     expected: {
-      run: { phase: "testing", failed: false },
+      run: { phase: "testing", failed: false, projects: 2, tests: 3 },
       pending: { [two]: "running", [three]: "queued" },
       results: { [one]: { status: "passed", duration: 5 } },
     },
@@ -137,7 +137,7 @@ const states: { name: string; inputs: Inputs; expected: Partial<TestsState> }[] 
   {
     name: "remembers that a test in the run failed",
     inputs: [...loaded, runAll, result("One", "failed"), result("Two", "passed")],
-    expected: { run: { phase: "building", failed: true } },
+    expected: { run: { phase: "building", failed: true, projects: 2, tests: 3 } },
   },
   {
     name: "keeps the previous result of a test that did not finish",
@@ -187,7 +187,7 @@ const states: { name: string; inputs: Inputs; expected: Partial<TestsState> }[] 
   {
     name: "shows a queued run",
     inputs: [...loaded, run("a|"), run(one), result("One", "passed"), finished],
-    expected: { run: { phase: "building", failed: false }, pending: { [one]: "queued" } },
+    expected: { run: { phase: "building", failed: false, projects: 1, tests: 1 }, pending: { [one]: "queued" } },
   },
 ];
 

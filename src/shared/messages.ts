@@ -35,6 +35,14 @@ export interface Details {
 }
 
 export type RunPhase = "building" | "testing";
+
+export interface Run {
+  phase: RunPhase;
+  failed: boolean;
+  // Both counted when the run starts. A method with cases counts each case.
+  projects: number;
+  tests: number;
+}
 export type Outcome = "passed" | "failed" | "skipped";
 
 export interface TestProject {
@@ -84,7 +92,7 @@ export interface TestsState {
   projects: TestProject[];
   results: Record<string, Result>; // the latest result of each method, by key
   pending: Record<string, "queued" | "running">; // by key
-  run: { phase: RunPhase; failed: boolean } | undefined;
+  run: Run | undefined;
   runProblems: string[]; // from the latest run
   canRepeat: boolean;
   dataSources: string[]; // keys of the classes, methods and cases with a data source of their own
@@ -98,7 +106,7 @@ export type RunRequest =
   { kind: "run"; prefix: string } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
 
 export type PanelMessage =
-  | { kind: "ready" | "restart" | "trust" | "openFolder" }
+  | { kind: "ready" | "restart" | "trust" | "openFolder" | "showOutput" }
   | { kind: "open"; key: string }
   | { kind: "details"; key: string } // asks for the details of this key, now and after each of its results
   | { kind: "openFile"; file: string; line: number } // line counts from zero

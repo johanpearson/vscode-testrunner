@@ -34,7 +34,12 @@ export function App({ state, details, send, saved, save }: AppProps) {
       <div class={progressClass(state)} />
       {!message && <Toolbar state={state} send={send} />}
       <Problems problems={state.problems} where="while reading the projects" />
-      <Problems problems={state.runProblems} where="in the last run" open />
+      <Problems
+        problems={state.runProblems}
+        where="in the last run"
+        open
+        showOutput={() => send({ kind: "showOutput" })}
+      />
       {message ?? (
         <div class="split" style={{ "--details": `${layout[side] * 100}%` }}>
           <TestList

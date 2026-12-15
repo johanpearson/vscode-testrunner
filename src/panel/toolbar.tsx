@@ -1,8 +1,8 @@
 import type { TestsState } from "../shared/messages.js";
+import { Icon } from "./icon.js";
 import { IconButton } from "./icon-button.js";
 import type { Send } from "./message.js";
-
-const phases = { building: "Building...", testing: "Running tests..." };
+import { phaseText } from "./phase.js";
 
 export function Toolbar({ state, send }: { state: TestsState; send: Send }) {
   const { run, pending, results, canRepeat } = state;
@@ -25,7 +25,12 @@ export function Toolbar({ state, send }: { state: TestsState; send: Send }) {
       />
       <IconButton icon="stop" label="Stop" disabled={!busy} onClick={() => send({ kind: "stop" })} />
       <span class="phase" role="status">
-        {run && phases[run.phase]}
+        {run && (
+          <>
+            <Icon name="running" className="status running" />
+            {phaseText(run)}
+          </>
+        )}
       </span>
     </div>
   );

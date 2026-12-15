@@ -8,11 +8,13 @@ import { type Helper, startHelper } from "./helper.js";
 // Runs a small Node script in place of the C# helper and resolves when it stops.
 function run(script: string, use: (helper: Helper) => void = () => undefined) {
   const events: HelperEvent[] = [];
-  return new Promise<{ events: HelperEvent[]; stopped: string }>((resolve) => {
+  const logs: string[] = [];
+  return new Promise<{ events: HelperEvent[]; logs: string[]; stopped: string }>((resolve) => {
     const helper = startHelper({
       command: [process.execPath, "-e", script],
       onEvent: (event) => events.push(event),
-      onStopped: (stopped) => resolve({ events, stopped }),
+      log: { appendLine: (line) => logs.push(line) },
+      onStopped: (stopped) => resolve({ events, logs, stopped }),
     });
     use(helper);
   });
@@ -37,6 +39,11 @@ describe("startHelper", () => {
       });`;
     const { events } = await run(script, (helper) => helper.send({ kind: "open", folder: "/shop" }));
     expect(events).toEqual([{ kind: "problem", message: '{"kind":"open","folder":"/shop"}\n' }]);
+  });
+
+  it("passes on each line the helper logs", async () => {
+    const { logs } = await run("console.error('Building 2 projects\\n  Shop -> shop.dll')");
+    expect(logs).toEqual(["Building 2 projects", "  Shop -> shop.dll"]);
   });
 
   it.each([

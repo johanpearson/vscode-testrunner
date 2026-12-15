@@ -18,8 +18,10 @@ export interface CasetreeApi {
 }
 
 export function activate(context: vscode.ExtensionContext): CasetreeApi {
-  const panel = new Panel(context.extensionUri);
+  const output = vscode.window.createOutputChannel("Casetree");
+  const panel = new Panel(context.extensionUri, output);
   context.subscriptions.push(
+    output,
     panel,
     ...panel.commands(),
     vscode.window.registerWebviewViewProvider("casetree.panel", panel),
@@ -41,7 +43,10 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   private detailsKey: string | undefined;
   private detailsChanged = false;
 
-  constructor(private readonly extension: vscode.Uri) {}
+  constructor(
+    private readonly extension: vscode.Uri,
+    private readonly output: vscode.OutputChannel,
+  ) {}
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
@@ -77,6 +82,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
           this.detailsChanged ||= resultKey(event) === this.detailsKey;
         this.post();
       },
+      log: this.output,
       onStopped: (message) => {
         this.session = undefined;
         this.show({ kind: "stopped", message });
@@ -156,6 +162,8 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       case "openFolder":
         void vscode.commands.executeCommand("workbench.action.files.openFolder");
         return;
+      case "showOutput":
+        return this.output.show(true);
       case "open":
         return void this.openSource(message.key);
       default:
@@ -163,7 +171,9 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     }
   }
 
-  private ask(message: Exclude<PanelMessage, { kind: "ready" | "restart" | "trust" | "openFolder" | "open" }>): void {
+  private ask(
+    message: Exclude<PanelMessage, { kind: "ready" | "restart" | "trust" | "openFolder" | "showOutput" | "open" }>,
+  ): void {
     if (message.kind === "openFile") return void showSource({ ...message, character: 0 });
     if (message.kind !== "details") return this.request(message);
     this.detailsKey = message.key;
