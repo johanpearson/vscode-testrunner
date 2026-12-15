@@ -29,7 +29,9 @@ internal sealed record HelperEvent(
     string? Status,
     double Duration,
     Case? Case,
-    Details? Details);
+    Details? Details,
+    int? ProcessId = null,
+    string? ProjectName = null);
 
 internal sealed record Details(string? Message, string? StackTrace, string? Output, string? Errors, string? Info);
 
@@ -106,8 +108,8 @@ internal sealed class HelperProcess : IDisposable
     public Task<List<HelperEvent>> Load(string folder) => Send(new { kind = "open", folder }, until: "loaded");
 
     /// <summary>Starts a run of everything that was loaded, without waiting for it.</summary>
-    public Task Start(List<HelperEvent> loaded) => process.StandardInput.WriteLineAsync(
-        JsonSerializer.Serialize(new { kind = "run", projects = loaded.Projects() }, JsonSerializerOptions.Web));
+    public Task Start(List<HelperEvent> loaded, bool debug = false) => process.StandardInput.WriteLineAsync(
+        JsonSerializer.Serialize(new { kind = "run", projects = loaded.Projects(), debug }, JsonSerializerOptions.Web));
 
     public Task<List<HelperEvent>> Run(params TestProject[] projects) => Send(new { kind = "run", projects }, until: "finished");
 

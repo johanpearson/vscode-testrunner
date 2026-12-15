@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 using Casetree.Helper;
 
 // The exit code of the dotnet command when a .NET version is missing. The extension explains both the same way.
@@ -20,6 +21,7 @@ if (await NewestSdk() is not { } sdk)
 Workspace? workspace = null;
 var running = Task.CompletedTask;
 var stop = new CancellationTokenSource();
+var attached = Channel.CreateUnbounded<AttachedCommand>();
 // The work is done in the background, so that a stop command gets through.
 while (await input.ReadLineAsync() is { } line)
 {
@@ -34,10 +36,13 @@ while (await input.ReadLineAsync() is { } line)
             case RunCommand run when workspace is { } current:
                 stop = new CancellationTokenSource();
                 var token = stop.Token;
-                running = Task.Run(() => current.Run(run.Projects, token));
+                running = Task.Run(() => current.Run(run.Projects, run.Debug ? attached.Reader : null, token));
                 break;
             case StopCommand:
                 await stop.CancelAsync();
+                break;
+            case AttachedCommand answer:
+                attached.Writer.TryWrite(answer);
                 break;
         }
     }

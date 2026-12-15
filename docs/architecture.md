@@ -14,12 +14,12 @@ flowchart LR
 
 ## Who owns what
 
-| State                                       | Owner          | Others                                                         |
-| ------------------------------------------- | -------------- | -------------------------------------------------------------- |
-| Which tests exist                           | Helper         | The host keeps the latest copy of each project                 |
-| What the panel shows, errors included       | Extension host | The panel gets the whole `PanelState` and never changes it     |
-| Selected row, collapsed sections, scrolling | Panel          | Nobody else knows                                              |
-| The `vscode` API, the helper process        | Extension host | `src/extension/main.ts` is the only file that imports `vscode` |
+| State                                       | Owner          | Others                                                                       |
+| ------------------------------------------- | -------------- | ---------------------------------------------------------------------------- |
+| Which tests exist                           | Helper         | The host keeps the latest copy of each project                               |
+| What the panel shows, errors included       | Extension host | The panel gets the whole `PanelState` and never changes it                   |
+| Selected row, collapsed sections, scrolling | Panel          | Nobody else knows                                                            |
+| The `vscode` API, the helper process        | Extension host | Only `src/extension/main.ts` and `src/extension/debugger.ts` import `vscode` |
 
 VS Code destroys a hidden webview. The panel therefore sends `ready` when it starts, and the host answers with the current `PanelState`.
 
@@ -465,6 +465,74 @@ The other shape sent log lines as a `log` event on standard output through `Sess
 - The build lines come from `dotnet build`'s console, which uses the system's own encoding, so a character it cannot show is a `?` in the channel. The build errors in the panel still come from the UTF-8 log file.
 - When the helper crashes, its stop message ends with its last line on standard error. After a build without a crash message, that can be a build line.
 - Nothing tests that build lines arrive while the build runs rather than at its end. The code writes each line as it reads it.
+
+## Debugging (#15)
+
+The agreed scope is in the comment on #15: https://github.com/johanpearson/vscode-testrunner/issues/15#issuecomment-7752692988
+
+```mermaid
+sequenceDiagram
+    participant D as debugger.ts
+    participant E as Extension host
+    participant H as Helper
+    participant V as VSTest
+    E->>H: run, debug
+    H->>V: RunTestsWithCustomTestHost, launcher with IsDebug
+    V->>H: AttachDebuggerToProcess(pid), the test process waits
+    H->>E: attach, pid and project
+    E->>D: start a coreclr attach
+    D->>E: started, or VS Code's error
+    E->>H: attached, with the error if any
+    H->>V: true or false
+```
+
+### Messages
+
+| Message               | Content                                                               |
+| --------------------- | --------------------------------------------------------------------- |
+| `run` command         | `debug: true` for a debug run                                         |
+| `attach` event        | The test process ID and the project name, for "Casetree: <project>"   |
+| `attached` command    | The answer to `attach`, with VS Code's message when the attach failed |
+| `debugEnded` command  | Our debug session ended                                               |
+| `run` request (panel) | `debug: true` from the Debug button                                   |
+| `Run` in `PanelState` | `debug`, so the toolbar says "Debugging 12 tests…"                    |
+
+### Who owns what
+
+| State                                 | Owner         | Others                                                                                 |
+| ------------------------------------- | ------------- | -------------------------------------------------------------------------------------- |
+| The test processes and their lifetime | Helper        | The host only reports that the debug session ended                                     |
+| Waiting for the debugger              | Helper        | Its launcher (`ITestHostLauncher3`) waits for `attached`, or for Stop                  |
+| Whether a queued run debugs           | `Session`     | Repeat last keeps the last run's flag. Rerun failed never debugs                       |
+| The C# extension, the debug session   | `debugger.ts` | The only other file that imports `vscode`. It holds VS Code calls and no logic to test |
+
+### Rules
+
+- A debug run runs one project at a time (`MaxCpuCount` 1), and only the newest target framework of each project. The helper reads it from `tfm` in the assembly's `.runtimeconfig.json`.
+- VSTest starts the test process itself and calls `AttachDebuggerToProcess`. No test runs until the helper returns.
+- When the attach fails, the run problem is "The debugger could not attach: " and VS Code's message, and that project is aborted.
+- VS Code's Stop on an attach session only detaches, and the tests would go on. On `debugEnded` the helper therefore stops the run if the attached test process is still alive. If it has exited, the session ended because its project finished, and the run goes on.
+- Casetree's Stop needs nothing new: ending the test process ends the debug session.
+- Without `ms-dotnettools.csharp`, a Debug request starts nothing and VS Code shows a notification with an Install button.
+- Debugging uses the Debug configuration. The build already uses the default configuration, which is Debug. #21 must keep debugging on Debug when it adds the configuration setting.
+- The C# extension stops on failed assertions as "user-unhandled" exceptions. The README says how to turn that off in the Breakpoints view.
+
+### Measurements
+
+Measured on Windows with VSTest 18.13, C# extension 11.10.7 without C# Dev Kit, and the NUnit sample.
+
+| Question                                               | Result                                         |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| Which launcher method does VSTest call with `IsDebug`? | `ITestHostLauncher3.AttachDebuggerToProcess`   |
+| Does a test run before the attach returns?             | No                                             |
+| How long does a `coreclr` attach take?                 | 4 to 8 s                                       |
+| Does VSTest time out while a test is paused?           | No, not in almost 5 minutes                    |
+| What does VS Code's Stop do to an attach session?      | It detaches. The tests run to the end          |
+| What happens to the test process when VS Code closes?  | It ends, and VSTest reports the run as aborted |
+
+### The shape we did not choose
+
+The host would decide that the end of the debug session means Stop, by checking the process ID from Node. It was rejected because the helper owns the test processes and their lifetime.
 
 ## Limits
 

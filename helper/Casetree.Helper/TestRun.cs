@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using Microsoft.TestPlatform.VsTestConsole.TranslationLayer;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client;
@@ -13,10 +14,12 @@ internal sealed record FoundCase(MethodId Method, Case? Case);
 
 /// <summary>One run in VSTest. This is the only code that uses VSTest.</summary>
 /// <param name="discovered">Gets the cases that VSTest lists for a project, before they run.</param>
+/// <param name="debugger">The answers to attach events, in a debug run.</param>
 internal sealed class TestRun(
     IReadOnlyList<ProjectRun> projects,
     Action<Event> write,
     Action<string, ILookup<MethodId, Case>> discovered,
+    ChannelReader<AttachedCommand>? debugger,
     CancellationToken stop)
     : ITestDiscoveryEventsHandler2, ITestRunEventsHandler
 {
@@ -77,7 +80,15 @@ internal sealed class TestRun(
             ReportMissing();
             if (cases.Count > 0)
             {
-                console.RunTests(cases.Select(test => test.Test), Settings, this);
+                var tests = cases.Select(test => test.Test);
+                if (debugger is null)
+                {
+                    console.RunTests(tests, Settings, this);
+                }
+                else
+                {
+                    console.RunTestsWithCustomTestHost(tests, Settings, this, new DebugLauncher(projects, write, debugger));
+                }
             }
 
             stop.ThrowIfCancellationRequested();

@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using System.Xml;
 
 namespace Casetree.Helper;
@@ -36,7 +37,7 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
     }
 
     /// <summary>Always ends with one finished event, also when the run is stopped or fails.</summary>
-    public async Task Run(IReadOnlyList<TestProject> selected, CancellationToken stop)
+    public async Task Run(IReadOnlyList<TestProject> selected, ChannelReader<AttachedCommand>? debugger, CancellationToken stop)
     {
         Log.Write($"Run started {DateTime.Now:yyyy-MM-dd}");
         try
@@ -46,7 +47,7 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
             {
                 write(new PhaseEvent(RunPhase.Testing));
                 Log.Write($"Starting VSTest from {sdk}");
-                new TestRun(runs, write, Discovered, stop).Run(Path.Combine(sdk, "vstest.console.dll"));
+                new TestRun(runs, write, Discovered, debugger, stop).Run(Path.Combine(sdk, "vstest.console.dll"));
             }
         }
         catch (Exception) when (stop.IsCancellationRequested)
