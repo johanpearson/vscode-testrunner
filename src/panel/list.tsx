@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
-import type { TestsState } from "../shared/messages.js";
+import type { RunAction, TestsState } from "../shared/messages.js";
 import { prefixesOf } from "../shared/keys.js";
 import { type Action, move } from "./move.js";
 import { RowView } from "./row.js";
@@ -8,7 +8,7 @@ import { sectionsOf } from "./sections.js";
 
 export interface ListProps {
   tests: TestsState;
-  run: (prefix: string) => void;
+  run: (request: RunAction) => void;
   open: (key: string) => void;
   collapsed: string[];
   saveCollapsed: (keys: string[]) => void;

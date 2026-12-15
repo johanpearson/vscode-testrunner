@@ -109,6 +109,7 @@ export type PanelState =
   { kind: "noFolder" } | { kind: "untrusted" } | { kind: "stopped"; message: string } | TestsState;
 
 // The prefix selects every test whose key starts with it.
+export type RunAction = Extract<RunRequest, { kind: "run" }>;
 export type RunRequest =
   { kind: "run"; prefix: string; debug?: true } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
 

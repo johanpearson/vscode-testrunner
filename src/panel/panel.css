@@ -135,10 +135,13 @@ svg {
   margin-left: auto;
   color: var(--vscode-descriptionForeground);
 }
-/* The run button takes the place of the duration. */
+/* The Run and Debug buttons take the place of the duration. */
 .row .icon {
   display: none;
   margin-left: auto;
+}
+.row .icon + .icon {
+  margin-left: 0;
 }
 .row:is(:hover, [aria-selected="true"]) .icon {
   display: flex;

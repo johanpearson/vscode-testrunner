@@ -44,7 +44,7 @@ export function App({ state, details, send, saved, save }: AppProps) {
         <div class="split" style={{ "--details": `${layout[side] * 100}%` }}>
           <TestList
             tests={state}
-            run={(prefix) => send({ kind: "run", prefix })}
+            run={send}
             open={(key) => send({ kind: "open", key })}
             selected={selected}
             select={select}

@@ -1,3 +1,4 @@
+import type { RunAction } from "../shared/messages.js";
 import { attributesOf } from "./attributes.js";
 import { IconButton } from "./icon-button.js";
 import { Method } from "./method.js";
@@ -10,7 +11,7 @@ interface RowProps {
   id: string;
   selected: boolean;
   act: (action: Action) => void;
-  run: (prefix: string) => void;
+  run: (request: RunAction) => void;
 }
 
 export function RowView({ row, id, selected, act, run }: RowProps) {
@@ -26,8 +27,14 @@ export function RowView({ row, id, selected, act, run }: RowProps) {
       onDblClick={() => act({ kind: "open", key: row.key })}
     >
       {content}
-      {/* The list is one stop for the Tab key, so this button is for the mouse. The Run Tests command does the same. */}
-      <IconButton icon="run" label="Run" focusable={false} onClick={() => run(row.key)} />
+      {/* The list is one stop for the Tab key, so these buttons are for the mouse. Run Tests and Debug Tests do the same. */}
+      <IconButton icon="run" label="Run" focusable={false} onClick={() => run({ kind: "run", prefix: row.key })} />
+      <IconButton
+        icon="debug"
+        label="Debug"
+        focusable={false}
+        onClick={() => run({ kind: "run", prefix: row.key, debug: true })}
+      />
     </div>
   );
 }
