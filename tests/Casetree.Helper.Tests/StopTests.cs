@@ -53,6 +53,7 @@ public sealed class StopTests
     [Fact]
     public async Task Keeps_its_commands_from_a_test_that_reads_input()
     {
+        Assert.SkipWhen(OperatingSystem.IsMacOS(), "A test can take the helper's commands on macOS, see #29.");
         using var folder = new TestFolder();
         folder.AddRunnableProject("A", """
             class Tests

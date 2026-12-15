@@ -238,6 +238,7 @@ It was rejected because the host would have to know about engine IDs, which are 
 - The list is read when the folder is opened, so a test that was added later cannot be run until #11.
 - Results that had not been sent when a test process crashed are lost.
 - Processes that a test starts itself were not tested with Stop.
+- On macOS, a test that reads standard input can take the helper's commands (#29).
 - The build uses the default configuration, and at most four projects run at once, until #21 adds settings.
 
 ## Limits
