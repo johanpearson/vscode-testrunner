@@ -343,7 +343,7 @@ interface TestsState {
 
 The other shape put a `dataSource` flag on `TestClass` and `TestMethod`. It was rejected because the test tree would then carry places, which `Locations` owns, and run commands would send the flag back.
 
-Changes made during the work, not reviewed by the user yet:
+Changes made during the work, accepted by the user on 2026-12-15:
 
 - A `SetName` inside a lambda counts as inside a loop, because `Select(x => new TestCaseData(x).SetName("a"))` gives many cases from one line.
 - After a run, a case of a `TestFixtureSource` fixture gets the place of the case with its name, as inline cases already did.
