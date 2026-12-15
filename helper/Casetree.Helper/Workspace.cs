@@ -3,9 +3,13 @@ using System.Xml;
 namespace Casetree.Helper;
 
 /// <summary>The opened folder: which tests it has, and running them.</summary>
+/// <summary>A loaded project. Its locations were read from source.</summary>
+internal sealed record KnownProject(TestProject Tests, IReadOnlyList<string> Assemblies, IReadOnlyList<TestLocation> Locations);
+
+/// <summary>The opened folder: which tests it has, and running them.</summary>
 internal sealed class Workspace(string folder, string sdk, Action<Event> write)
 {
-    private readonly Dictionary<string, (TestProject Tests, IReadOnlyList<string> Assemblies)> projects = [];
+    private readonly Dictionary<string, KnownProject> projects = [];
 
     /// <summary>Always ends with one loaded event.</summary>
     public async Task Load()
@@ -18,8 +22,8 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
                 if (located.Count > 0)
                 {
                     var tests = new TestProject(project.Path, project.Name, [.. located.Select(test => test.Class)]);
-                    projects[project.Path] = (tests, project.Assemblies);
-                    write(new ProjectEvent(tests, [.. located.SelectMany(test => test.Locations)]));
+                    projects[project.Path] = new(tests, project.Assemblies, [.. located.SelectMany(test => test.Locations)]);
+                    write(new ProjectEvent(tests, projects[project.Path].Locations));
                 }
             }
         }
@@ -41,7 +45,7 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
             {
                 write(new PhaseEvent(RunPhase.Testing));
                 Log($"Starting VSTest from {sdk}");
-                new TestRun(runs, write, stop).Run(Path.Combine(sdk, "vstest.console.dll"));
+                new TestRun(runs, write, Discovered, stop).Run(Path.Combine(sdk, "vstest.console.dll"));
             }
         }
         catch (Exception) when (stop.IsCancellationRequested)
@@ -82,6 +86,32 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
         }
 
         return ready;
+    }
+
+    // The engine's cases replace those read from source, for every method that it lists.
+    private void Discovered(string path, ILookup<MethodId, Case> cases)
+    {
+        var known = projects[path];
+        var tests = known.Tests with
+        {
+            Classes = [.. known.Tests.Classes.Select(test => test with
+            {
+                Methods = [.. test.Methods.Select(method => cases[new(path, test.FullName, method.Name)].ToList() is { Count: > 0 } found
+                    ? method with { Cases = found }
+                    : method)],
+            })],
+        };
+        projects[path] = known with { Tests = tests };
+        write(new ProjectEvent(tests, [.. known.Locations, .. InFixtures(known.Locations, cases)]));
+    }
+
+    // An inline case of a fixture is at the attribute of the case with its name, which was read without the fixture.
+    private static IEnumerable<TestLocation> InFixtures(IReadOnlyList<TestLocation> locations, ILookup<MethodId, Case> cases)
+    {
+        var inline = locations.Where(location => location.Case is not null).ToLookup(location => (location.ClassName, location.Method, location.Case));
+        return cases.SelectMany(method => method.Where(test => test.Fixture is not null), (method, test) => (method.Key, Case: test))
+            .SelectMany(found => inline[(found.Key.ClassName, found.Key.Name, found.Case with { Fixture = null })]
+                .Select(location => location with { Case = found.Case }));
     }
 
     // Standard output carries only events, so logs go to standard error.

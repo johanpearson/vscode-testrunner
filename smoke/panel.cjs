@@ -15,21 +15,29 @@ exports.run = async () => {
   await opensSource(`${state.projects[0].path}|Shop.Orders.WebOrderTests|`);
 
   const { results, runProblems } = await runAll();
-  const statuses = Object.entries(results).map(([key, { status }]) => [key.split("|").slice(1, 3).join("."), status]);
+  const prices = `${state.projects[0].path}|Shop.Pricing.PriceTests|`;
   assert.deepEqual(runProblems, []);
-  assert.equal(statuses.length, 15);
-  assert.equal(Object.fromEntries(statuses)["Shop.Pricing.PriceTests.Adds_prices"], "failed");
-  assert.equal(Object.fromEntries(statuses)["Shop.Pricing.PriceTests.Price_is_positive"], "passed");
+  // One result for each case and each plain test.
+  assert.equal(Object.keys(results).length, 35);
+  assert.equal(results[`${prices}Adds_prices||Adds_prices(2,2,5)|`]?.status, "failed");
+  assert.equal(results[`${prices}Price_is_positive|`]?.status, "passed");
+  await opensCases(prices);
 };
+
+// An inline case opens its attribute. A case from a data source, known after the run, opens its method.
+async function opensCases(prices) {
+  assert.equal(await opened(`${prices}Adds_prices||Adds_prices(2,2,5)|`), "PriceTests.cs:26");
+  assert.equal(await opened(`${prices}Discount_is_applied||No discount#2|`), "PriceTests.cs:50");
+}
+
+async function opened(key) {
+  await vscode.extensions.getExtension("johanpearson.casetree").exports.open(key);
+  const editor = vscode.window.activeTextEditor;
+  return `${basename(editor.document.fileName)}:${editor.selection.active.line}`;
+}
 
 // Lines count from zero. An inherited test opens in its base class, and an edit above it moves it.
 async function opensSource(classKey) {
-  const casetree = vscode.extensions.getExtension("johanpearson.casetree").exports;
-  const opened = async (key) => {
-    await casetree.open(key);
-    const editor = vscode.window.activeTextEditor;
-    return `${basename(editor.document.fileName)}:${editor.selection.active.line}`;
-  };
   assert.equal(await opened(classKey), "InheritedTests.cs:9");
   assert.equal(await opened(`${classKey}Accepts_one_item|`), "OrderRules.cs:9");
 

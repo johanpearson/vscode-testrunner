@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { plain } from "../shared/plain.js";
 import { move } from "./move.js";
 import { rowsOf } from "./rows.js";
 
@@ -6,12 +7,17 @@ const shop = {
   path: "shop",
   name: "Shop",
   classes: [
-    { namespace: "", name: "PriceTests", methods: ["Adds", "Rounds"] },
-    { namespace: "", name: "OrderTests", methods: ["Ships"] },
+    {
+      namespace: "",
+      name: "PriceTests",
+      methods: [...plain("Adds"), { name: "Rounds", cases: [{ name: "Rounds(1)" }] }],
+    },
+    { namespace: "", name: "OrderTests", methods: plain("Ships") },
   ],
 };
 const price = "shop|PriceTests|";
 const order = "shop|OrderTests|";
+const rounds1 = `${price}Rounds||Rounds(1)|`;
 const open = rowsOf({ projects: [shop], results: {}, pending: {} }, new Set());
 
 describe("move", () => {
@@ -24,6 +30,8 @@ describe("move", () => {
     { key: "End", from: price, to: `${order}Ships|` },
     { key: "ArrowLeft", from: `${price}Rounds|`, to: price },
     { key: "ArrowRight", from: price, to: `${price}Adds|` },
+    { key: "ArrowDown", from: `${price}Rounds|`, to: rounds1 },
+    { key: "ArrowLeft", from: rounds1, to: `${price}Rounds|` },
     { key: "ArrowDown", from: undefined, to: price },
     { key: "ArrowDown", from: "gone", to: price },
   ])("$key from $from selects $to", ({ key, from, to }) => {

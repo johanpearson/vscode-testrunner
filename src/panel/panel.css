@@ -78,6 +78,9 @@ svg {
 .row:hover {
   background: var(--vscode-list-hoverBackground);
 }
+.row.case {
+  padding-left: 46px;
+}
 .row[aria-selected="true"] {
   background: var(--vscode-list-inactiveSelectionBackground);
   outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
@@ -172,10 +175,11 @@ svg {
   background: var(--vscode-testing-iconFailed);
 }
 .count,
-.location {
+.location,
+.note {
   color: var(--vscode-descriptionForeground);
 }
-.row[aria-selected="true"] :is(.count, .location, .duration) {
+.row[aria-selected="true"] :is(.count, .location, .duration, .note) {
   color: inherit;
 }
 .section .icon {

@@ -1,4 +1,4 @@
-import { methodKey, resultKey } from "../shared/keys.js";
+import { prefixesOf, resultKey } from "../shared/keys.js";
 import type {
   HelperCommand,
   HelperEvent,
@@ -9,10 +9,16 @@ import type {
   TestsState,
 } from "../shared/messages.js";
 import { Locations } from "./locations.js";
-import { select } from "./select.js";
+import { select, testKeys } from "./select.js";
 
 // A request that says which tests to run.
 type TestRequest = Exclude<RunRequest, { kind: "stop" }>;
+
+// What to send to the helper, and the keys of the cases and methods it covers.
+interface QueuedRun {
+  projects: TestProject[];
+  keys: string[];
+}
 
 // Everything about the tests and runs of one opened folder. The helper does one thing at a time, so runs wait here.
 // The state is changed in place, because copying it for each of thousands of results is slow.
@@ -30,7 +36,7 @@ export class Session {
   };
   readonly locations = new Locations();
   private waiting: TestRequest[] = []; // asked for while the projects are loading
-  private queue: TestProject[][] = []; // the first one is running
+  private queue: QueuedRun[] = []; // the first one is running
   private lastRunKeys = new Set<string>();
 
   receive(event: HelperEvent): HelperCommand | undefined {
@@ -88,30 +94,24 @@ export class Session {
   }
 
   private enqueue(request: TestRequest): void {
-    const tests = this.testsOf(request);
-    if (tests.length === 0) return;
-    this.queue.push(tests);
-    this.lastRunKeys = new Set(keysOf(tests));
+    const run = this.testsOf(request);
+    if (run.keys.length === 0) return;
+    this.queue.push(run);
+    this.lastRunKeys = new Set(run.keys);
     this.state.canRepeat = true;
-    this.markQueued([tests]);
+    this.markQueued([run]);
   }
 
-  private testsOf(request: TestRequest): TestProject[] {
-    // A new kind of request must say here which tests it runs.
-    const wanted: Record<TestRequest["kind"], (key: string) => boolean> = {
-      run: (key) => "prefix" in request && key.startsWith(request.prefix),
-      rerunFailed: (key) => this.state.results[key]?.status === "failed",
-      repeatLast: (key) => this.lastRunKeys.has(key),
-    };
-    return select(this.state.projects, wanted[request.kind]);
+  private testsOf(request: TestRequest): QueuedRun {
+    return runOf(this.state.projects, wantedBy(request, this.state.results, this.lastRunKeys));
   }
 
   private start(): HelperCommand | undefined {
-    const [projects] = this.queue;
-    if (!projects || this.state.run) return;
+    const [next] = this.queue;
+    if (!next || this.state.run) return;
     this.state.run = { phase: "building", failed: false };
     this.state.runProblems = [];
-    return { kind: "run", projects };
+    return { kind: "run", projects: next.projects };
   }
 
   private stop(): HelperCommand | undefined {
@@ -122,8 +122,8 @@ export class Session {
     return;
   }
 
-  private markQueued(runs: TestProject[][]): undefined {
-    for (const key of keysOf(runs.flat())) this.state.pending[key] ??= "queued";
+  private markQueued(runs: QueuedRun[]): undefined {
+    for (const key of runs.flatMap(({ keys }) => keys)) this.state.pending[key] ??= "queued";
   }
 
   private addResult(event: ResultEvent): undefined {
@@ -140,6 +140,20 @@ export class Session {
   }
 }
 
+// A new kind of request must say here which tests it runs. Repeat last includes cases a method got since.
+function wantedBy(request: TestRequest, results: TestsState["results"], lastRunKeys: Set<string>) {
+  const wanted: Record<TestRequest["kind"], (key: string) => boolean> = {
+    run: (key) => "prefix" in request && key.startsWith(request.prefix),
+    rerunFailed: (key) => results[key]?.status === "failed",
+    repeatLast: (key) => prefixesOf(key).some((prefix) => lastRunKeys.has(prefix)),
+  };
+  return wanted[request.kind];
+}
+
+function runOf(projects: TestProject[], wanted: (key: string) => boolean): QueuedRun {
+  return { projects: select(projects, wanted), keys: testKeys(projects).filter(wanted) };
+}
+
 function withProject(projects: TestProject[], project: TestProject): TestProject[] {
   const known = projects.some((other) => other.path === project.path);
   return known ? projects.map((other) => (other.path === project.path ? project : other)) : [...projects, project];
@@ -147,10 +161,4 @@ function withProject(projects: TestProject[], project: TestProject): TestProject
 
 function addOnce(list: string[], text: string): undefined {
   if (!list.includes(text)) list.push(text);
-}
-
-function keysOf(projects: TestProject[]): string[] {
-  return projects.flatMap((project) =>
-    project.classes.flatMap((testClass) => testClass.methods.map((name) => methodKey(project, testClass, name))),
-  );
 }
