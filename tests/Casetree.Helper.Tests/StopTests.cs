@@ -3,6 +3,7 @@ using System.Globalization;
 
 namespace Casetree.Helper.Tests;
 
+[Collection(nameof(Runs))]
 public sealed class StopTests
 {
     // The first test tells which process it runs in. The second never ends.

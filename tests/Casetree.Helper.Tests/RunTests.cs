@@ -1,5 +1,6 @@
 namespace Casetree.Helper.Tests;
 
+[Collection(nameof(Runs))]
 public sealed class RunTests
 {
     [Fact]
