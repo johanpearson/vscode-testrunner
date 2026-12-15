@@ -59,6 +59,7 @@ const caseResult = (test: Case, status: "running" | Outcome): HelperEvent => ({
 const finished: HelperEvent = { kind: "finished" };
 const runAll: RunRequest = { kind: "run", prefix: "" };
 const run = (prefix: string): RunRequest => ({ kind: "run", prefix });
+const debugAll: RunRequest = { kind: "run", prefix: "", debug: true };
 const result = (method: string, status: "running" | Outcome, duration = 5): ResultEvent => ({
   kind: "result",
   path: "a",
@@ -88,6 +89,7 @@ function give(session: Session, input: HelperEvent | RunRequest): HelperCommand 
 }
 
 const runs = (...projects: TestProject[]): HelperCommand => ({ kind: "run", projects });
+const debugs = (...projects: TestProject[]): HelperCommand => ({ kind: "run", projects, debug: true });
 
 type Inputs = (HelperEvent | RunRequest)[];
 
@@ -124,6 +126,11 @@ const states: { name: string; inputs: Inputs; expected: Partial<TestsState> }[] 
       pending: { [one]: "queued", [two]: "queued" },
       canRepeat: true,
     },
+  },
+  {
+    name: "says that the run debugs",
+    inputs: [...loaded, debugAll],
+    expected: { run: { phase: "building", failed: false, projects: 2, tests: 3, debug: true } },
   },
   {
     name: "follows the tests while they run",
@@ -239,6 +246,17 @@ const commands: { name: string; inputs: Inputs; sent: HelperCommand[] }[] = [
       { kind: "repeatLast" },
     ],
     sent: [runs(a, b), runs(a), runs(project("a", "Two"))],
+  },
+  { name: "debugs everything", inputs: [...loaded, debugAll], sent: [debugs(a, b)] },
+  {
+    name: "repeats a debug run with the debugger",
+    inputs: [...loaded, debugAll, finished, { kind: "repeatLast" }],
+    sent: [debugs(a, b), debugs(a, b)],
+  },
+  {
+    name: "reruns failed tests without the debugger",
+    inputs: [...loaded, debugAll, result("Two", "failed"), finished, { kind: "rerunFailed" }],
+    sent: [debugs(a, b), runs(project("a", "Two"))],
   },
   { name: "has no run to repeat", inputs: [...loaded, { kind: "repeatLast" }], sent: [] },
   {

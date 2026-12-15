@@ -5,6 +5,7 @@ import type {
   HelperEvent,
   ResultEvent,
   RunPhase,
+  Run,
   RunRequest,
   TestProject,
   TestsState,
@@ -19,6 +20,7 @@ type TestRequest = Exclude<RunRequest, { kind: "stop" }>;
 interface QueuedRun {
   projects: TestProject[];
   keys: string[];
+  debug: boolean;
 }
 
 // Everything about the tests and runs of one opened folder. The helper does one thing at a time, so runs wait here.
@@ -40,6 +42,7 @@ export class Session {
   private waiting: TestRequest[] = []; // asked for while the projects are loading
   private queue: QueuedRun[] = []; // the first one is running
   private lastRunKeys = new Set<string>();
+  private lastDebug = false;
   // Not in the state, because the state is sent to the panel every 100 ms and output can be long.
   private readonly details = new Map<string, Details>();
 
@@ -108,20 +111,29 @@ export class Session {
     if (run.keys.length === 0) return;
     this.queue.push(run);
     this.lastRunKeys = new Set(run.keys);
+    this.lastDebug = run.debug;
     this.state.canRepeat = true;
     this.markQueued([run]);
   }
 
   private testsOf(request: TestRequest): QueuedRun {
-    return runOf(this.state.projects, wantedBy(request, this.state.results, this.lastRunKeys));
+    const debug = request.kind === "repeatLast" ? this.lastDebug : request.kind === "run" && request.debug === true;
+    return { ...runOf(this.state.projects, wantedBy(request, this.state.results, this.lastRunKeys)), debug };
   }
 
   private start(): HelperCommand | undefined {
     const [next] = this.queue;
     if (!next || this.state.run) return;
-    this.state.run = { phase: "building", failed: false, projects: next.projects.length, tests: next.keys.length };
+    const debug: Pick<Run, "debug"> = next.debug ? { debug: true } : {};
+    this.state.run = {
+      phase: "building",
+      failed: false,
+      projects: next.projects.length,
+      tests: next.keys.length,
+      ...debug,
+    };
     this.state.runProblems = [];
-    return { kind: "run", projects: next.projects };
+    return { kind: "run", projects: next.projects, ...debug };
   }
 
   private stop(): HelperCommand | undefined {
@@ -165,7 +177,7 @@ function wantedBy(request: TestRequest, results: TestsState["results"], lastRunK
   return wanted[request.kind];
 }
 
-function runOf(projects: TestProject[], wanted: (key: string) => boolean): QueuedRun {
+function runOf(projects: TestProject[], wanted: (key: string) => boolean): Omit<QueuedRun, "debug"> {
   return { projects: select(projects, wanted), keys: testKeys(projects).filter(wanted) };
 }
 

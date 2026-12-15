@@ -2,7 +2,7 @@
 
 export type HelperCommand =
   | { kind: "open"; folder: string }
-  | { kind: "run"; projects: TestProject[] } // only the classes and methods to run
+  | { kind: "run"; projects: TestProject[]; debug?: true } // only the classes and methods to run
   | { kind: "stop" };
 
 export type HelperEvent =
@@ -39,6 +39,7 @@ export type RunPhase = "building" | "testing";
 export interface Run {
   phase: RunPhase;
   failed: boolean;
+  debug?: true;
   // Both counted when the run starts. A method with cases counts each case.
   projects: number;
   tests: number;
@@ -103,7 +104,7 @@ export type PanelState =
 
 // The prefix selects every test whose key starts with it.
 export type RunRequest =
-  { kind: "run"; prefix: string } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
+  { kind: "run"; prefix: string; debug?: true } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
 
 export type PanelMessage =
   | { kind: "ready" | "restart" | "trust" | "openFolder" | "showOutput" }
