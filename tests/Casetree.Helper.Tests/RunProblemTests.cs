@@ -18,7 +18,7 @@ public sealed class RunProblemTests
         var events = await RunBesideGoodProject(
             "Unrestorable",
             "class Tests { [Test] public void Works() { } }",
-            """<PackageReference Include="Casetree.No.Such.Package" Version="1.0.0" />""");
+            TestFolder.Adapter() + """<PackageReference Include="Casetree.No.Such.Package" Version="1.0.0" />""");
 
         Assert.Contains(events, e => e.Kind == "runProblem" && e.Message!.Contains("Casetree.No.Such.Package", StringComparison.Ordinal));
     }
@@ -79,10 +79,10 @@ public sealed class RunProblemTests
         Assert.Equal("finished", events[^1].Kind);
     }
 
-    private static async Task<List<HelperEvent>> RunBesideGoodProject(string name, string code, string items = "")
+    private static async Task<List<HelperEvent>> RunBesideGoodProject(string name, string code, string? packages = null)
     {
         using var folder = new TestFolder();
-        folder.AddRunnableProject(name, code, items: items);
+        folder.AddRunnableProject(name, code, packages: packages);
         folder.AddRunnableProject("Good & well", "class GoodTests { [Test] public void Works() { } }");
         var events = await folder.Run();
         Assert.Equal(["GoodTests.Works passed"], events.Statuses());

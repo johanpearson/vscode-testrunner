@@ -53,7 +53,7 @@ public sealed class RunTests
                 [TestCase(0, TestName = "Same")]
                 public void Works(int number) => Assert.That(number, Is.Zero);
             }
-            """, adapter: adapter);
+            """, packages: TestFolder.Adapter(adapter));
 
         Assert.Equal(
             [
