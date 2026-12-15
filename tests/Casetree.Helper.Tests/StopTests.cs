@@ -6,13 +6,14 @@ namespace Casetree.Helper.Tests;
 [Collection(nameof(Runs))]
 public sealed class StopTests
 {
-    // The first test tells which process it runs in. The second never ends.
+    // The first test tells which process it runs in. The second never ends. It sleeps, because a test process that
+    // Stop failed to end would otherwise take a whole processor and freeze a small machine.
     private const string EndlessTests = """
         class Tests
         {
             [Test] public void A_tells_its_process() => System.IO.File.WriteAllText(
                 System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "process.txt"), Environment.ProcessId.ToString());
-            [Test] public void B_never_ends() { while (true) { } }
+            [Test] public void B_never_ends() => System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
         }
         """;
 

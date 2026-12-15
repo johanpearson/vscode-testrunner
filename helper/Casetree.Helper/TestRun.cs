@@ -34,9 +34,11 @@ internal sealed class TestRun(IReadOnlyList<ProjectRun> projects, Action<Event> 
     public void Run(string vstest)
     {
         var console = new VsTestConsoleWrapper(vstest);
-        // Canceling the test run instead would wait for a test that never ends.
+        // Aborting ends the test processes. Canceling the test run instead would wait for a test that never ends.
+        // Ending the session also ends a discovery, which cannot be aborted.
         var end = new Lazy<bool>(() =>
         {
+            console.AbortTestRun();
             console.EndSession();
             return true;
         });
