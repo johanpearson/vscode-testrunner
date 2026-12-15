@@ -85,7 +85,7 @@ internal sealed class TestRun(
                 }
                 else
                 {
-                    console.RunTestsWithCustomTestHost(tests, DebugSettings, this, new DebugLauncher(projects, write, debugger));
+                    console.RunTestsWithCustomTestHost(tests, DebugSettings, this, new DebugLauncher(projects, write, debugger, stop));
                 }
             }
 

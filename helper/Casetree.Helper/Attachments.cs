@@ -10,8 +10,19 @@ internal sealed class Attachments
 
     public void Answer(AttachedCommand answer) => answers.Writer.TryWrite(answer);
 
-    public AttachedCommand Next(CancellationToken cancellationToken) =>
-        answers.Reader.ReadAsync(cancellationToken).AsTask().GetAwaiter().GetResult();
+    /// <summary>The next answer, or null when VSTest or a stop ends the wait.</summary>
+    public AttachedCommand? Next(CancellationToken vstest, CancellationToken stop)
+    {
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(vstest, stop);
+        try
+        {
+            return answers.Reader.ReadAsync(either.Token).AsTask().GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// True when the debug session ended while its test process still runs. VS Code's Stop only detaches the debugger.

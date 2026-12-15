@@ -4,7 +4,11 @@ using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client.Interfaces;
 namespace Casetree.Helper;
 
 /// <summary>Lets the extension attach its debugger to each test process that VSTest starts, before a test runs.</summary>
-internal sealed class DebugLauncher(IReadOnlyList<ProjectRun> projects, Action<Event> write, Attachments attachments)
+internal sealed class DebugLauncher(
+    IReadOnlyList<ProjectRun> projects,
+    Action<Event> write,
+    Attachments attachments,
+    CancellationToken stop)
     : ITestHostLauncher3
 {
     public bool IsDebug => true;
@@ -22,11 +26,16 @@ internal sealed class DebugLauncher(IReadOnlyList<ProjectRun> projects, Action<E
     public bool AttachDebuggerToProcess(AttachDebuggerInfo attachDebuggerInfo, CancellationToken cancellationToken)
     {
         write(new AttachEvent(attachDebuggerInfo.ProcessId, NameOf(attachDebuggerInfo.Sources ?? [])));
-        if (attachments.Next(cancellationToken).Error is not { } error)
+        return attachments.Next(cancellationToken, stop) switch
         {
-            return true;
-        }
+            { Error: null } => true,
+            { Error: var error } => Failed(error),
+            null => false,
+        };
+    }
 
+    private bool Failed(string error)
+    {
         write(new RunProblemEvent($"The debugger could not attach: {error}"));
         return false;
     }

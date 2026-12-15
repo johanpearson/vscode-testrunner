@@ -69,6 +69,17 @@ public sealed class DebugTests
         Assert.Equal(["Tests.On_10 passed"], events.Statuses());
     }
 
+    [Fact]
+    public async Task Stops_while_it_waits_for_the_debugger()
+    {
+        using var run = await Debugging.Start();
+
+        var events = await run.Helper.Send(new { kind = "stop" }, until: "finished");
+
+        Assert.DoesNotContain(events, e => e.Kind is "result" or "runProblem");
+        Assert.True(run.TestProcess!.WaitForExit(TimeSpan.FromSeconds(10)), "The test process is still running.");
+    }
+
     private sealed record Project(string Name, string Tests, string Framework = "net10.0");
 
     /// <summary>A debug run of the projects, up to the first attach event and its waiting test process.</summary>
