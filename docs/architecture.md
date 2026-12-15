@@ -534,6 +534,7 @@ Measured on Windows with VSTest 18.13, C# extension 11.10.7 without C# Dev Kit, 
 
 - After a failed attach, the tests run without the debugger, instead of the project being aborted. VSTest does this by itself when the launcher returns false, and aborting would need extra code and hide a "Test host process crashed" message. Accepted by the user.
 - The attach event's field is `projectName`, because `project` is a whole project in other events.
+- `startHelper` gives `attach` events to an optional `debugger` object, and `onEvent` gets every other event, typed `SessionEvent`. The sketch routed them in `main.ts`, but that branch put `load` over code-ratchet's complexity limit.
 
 ### The shape we did not choose
 
