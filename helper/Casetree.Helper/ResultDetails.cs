@@ -9,7 +9,7 @@ internal static class ResultDetails
 
     public static Details Of(TestResult result) => new(
         Start(result.ErrorMessage),
-        Start(result.ErrorStackTrace),
+        Start(StackTrace(result)),
         End(Messages(result, TestResultMessage.StandardOutCategory)),
         End(Messages(result, TestResultMessage.StandardErrorCategory)),
         End(Messages(result, TestResultMessage.AdditionalInfoCategory)));
@@ -18,6 +18,10 @@ internal static class ResultDetails
         string.Concat(result.Messages.Where(message => message.Category == category).Select(message => message.Text)) is { Length: > 0 } text
             ? text
             : null;
+
+    // NUnit's adapter adds each assertion's trace as "1) ...", which repeats the test's own trace when it has one.
+    private static string? StackTrace(TestResult result) =>
+        result.ErrorStackTrace?.Split("\n1) ") is [var own, var numbered] && numbered == own.TrimEnd() ? numbered : result.ErrorStackTrace;
 
     private static string? Start(string? text) =>
         text is { Length: > Limit } ? $"{text[..Limit]}\nThe last {text.Length - Limit} characters were cut." : text;
