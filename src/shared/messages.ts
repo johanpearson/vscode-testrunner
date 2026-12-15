@@ -56,6 +56,7 @@ export interface TestLocation {
   className: string; // with its namespace
   method?: string;
   case?: Case; // an inline case, at its attribute
+  dataSource?: true; // where the cases are written: a TestCaseSource or TestFixtureSource member, or one case in it
   file: string;
   line: number;
   character: number;
@@ -76,6 +77,7 @@ export interface TestsState {
   run: { phase: RunPhase; failed: boolean } | undefined;
   runProblems: string[]; // from the latest run
   canRepeat: boolean;
+  dataSources: string[]; // keys of the classes, methods and cases with a data source of their own
 }
 
 export type PanelState =

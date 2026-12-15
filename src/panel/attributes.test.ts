@@ -9,6 +9,7 @@ const method: MethodRow = {
   title: "Shop.Prices.Adds",
   section: "s|",
   status: "notRun",
+  hasDataSource: true,
 };
 const testCase: CaseRow = {
   ...method,
@@ -19,9 +20,15 @@ const testCase: CaseRow = {
   together: true,
 };
 
-it.each([method, testCase])("gives the full name of a $kind to its context menu", (row) => {
+it.each([method, testCase])("gives the key, full name and data source of a $kind to its context menu", (row) => {
   const context: unknown = JSON.parse(attributesOf(row)["data-vscode-context"] ?? "{}");
-  expect(context).toEqual({ webviewSection: "test", preventDefaultContextMenuItems: true, fullName: row.title });
+  expect(context).toEqual({
+    webviewSection: "test",
+    preventDefaultContextMenuItems: true,
+    key: "k|",
+    fullName: row.title,
+    hasDataSource: true,
+  });
 });
 
 it("says that a case runs with the cases of the same name", () => {

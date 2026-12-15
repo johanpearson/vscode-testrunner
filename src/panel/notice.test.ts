@@ -12,6 +12,7 @@ const tests: TestsState = {
   run: undefined,
   runProblems: [],
   canRepeat: false,
+  dataSources: [],
 };
 
 describe("noticeOf", () => {

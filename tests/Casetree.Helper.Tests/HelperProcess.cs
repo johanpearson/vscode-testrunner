@@ -16,7 +16,7 @@ internal sealed record Case(string Name, string? Fixture, int? Occurrence);
 
 internal sealed record TestProject(string Path, string Name, TestClass[] Classes);
 
-internal sealed record TestLocation(string ClassName, string? Method, Case? Case, string File, int Line, int Character);
+internal sealed record TestLocation(string ClassName, string? Method, Case? Case, string File, int Line, int Character, bool DataSource = false);
 
 internal sealed record HelperEvent(
     string Kind,

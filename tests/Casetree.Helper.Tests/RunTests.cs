@@ -55,6 +55,70 @@ public sealed class RunTests
     }
 
     [Fact]
+    public async Task Locates_data_sources_from_the_fixture_and_never_guesses_a_case()
+    {
+        using var folder = new TestFolder();
+        folder.AddRunnableProject("A", """
+            using System.Collections; using System.Collections.Generic; using System.Linq;
+            namespace Shop;
+            public abstract class Base { protected static object[] Inherited = [1]; [TestCaseSource("Derived")] public void From_derived(int x) { } }
+            public class Numbers : IEnumerable { public IEnumerator GetEnumerator() { yield return 1; } }
+            public class Cases : Base
+            {
+                private static object[] Derived = [1];
+                private static IEnumerable<TestCaseData> Looped() { foreach (var x in new[] { 1, 2 }) yield return new TestCaseData(x).SetName("loop"); }
+                private static IEnumerable<TestCaseData> Mapped() => new[] { 1 }.Select(x => new TestCaseData(x).SetName("mapped"));
+                private static IEnumerable<TestCaseData> Local() { TestCaseData Make(int i) => new TestCaseData(i).SetName("made"); foreach (var i in new[] { 1, 2 }) yield return Make(i); }
+                private static IEnumerable<TestCaseData> Mixed() { var name = "fixed"; yield return new TestCaseData(1).SetName("fixed"); yield return new TestCaseData(2).SetName(name); }
+                private static IEnumerable<TestCaseData> Twice() { yield return new TestCaseData(1).SetName("one"); }
+                private static IEnumerable<TestCaseData> Twice(int n) { yield return new TestCaseData(n).SetName("n"); }
+                [TestCaseSource(nameof(Inherited))] public void From_base(int x) { }
+                [TestCaseSource(typeof(Numbers))] public void From_type(int x) { }
+                [TestCaseSource(nameof(Looped))] public void From_loop(int x) { }
+                [TestCaseSource(nameof(Mapped))] public void From_lambda(int x) { }
+                [TestCaseSource(nameof(Local))] public void From_local_function(int x) { }
+                [TestCaseSource(nameof(Mixed))] public void From_mixed(int x) { }
+                [TestCaseSource(nameof(Twice), new object[] { 2 })] public void From_overload(int x) { }
+            }
+            [TestFixtureSource(nameof(Fixtures))]
+            public class Fixed(int f)
+            {
+                private static object[] Fixtures = [1, 2];
+                private static IEnumerable<TestCaseData> Named() { yield return new TestCaseData(3).SetName("three"); }
+                [TestCaseSource(nameof(Named))] public void Uses(int x) { }
+            }
+            """);
+
+        // The first run restores the project. Only then are the arguments of its attributes known.
+        await folder.Run();
+        using var helper = HelperProcess.Start();
+        var events = await helper.Run((await helper.Load(folder.Path)).Projects());
+
+        // A case of a fixture gets the place of the case with its name that was read from source.
+        // An overloaded source, or one with a name that is not plain text, gives no place that could be wrong.
+        Assert.Equal(
+            [
+                "Shop.Cases.From_base A.cs:4",
+                "Shop.Cases.From_derived A.cs:8",
+                "Shop.Cases.From_lambda A.cs:10",
+                "Shop.Cases.From_local_function A.cs:11",
+                "Shop.Cases.From_loop A.cs:9",
+                "Shop.Cases.From_mixed A.cs:12",
+                "Shop.Cases.From_type A.cs:5",
+                "Shop.Fixed A.cs:26",
+                "Shop.Fixed.Uses (1)|three A.cs:27",
+                "Shop.Fixed.Uses (2)|three A.cs:27",
+                "Shop.Fixed.Uses A.cs:27",
+                "Shop.Fixed.Uses |three A.cs:27",
+            ],
+            events.Last(e => e.Kind == "project").Locations!
+                .Where(location => location.DataSource)
+                .Select(location => $"{location.ClassName}{(location.Method is null ? "" : $".{location.Method}")}"
+                    + $"{(location.Case is null ? "" : $" {location.Case.Fixture}|{location.Case.Name}")} {Path.GetFileName(location.File)}:{location.Line + 1}")
+                .Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task Runs_one_case_alone_and_cases_with_the_same_name_together()
     {
         using var helper = HelperProcess.Start();

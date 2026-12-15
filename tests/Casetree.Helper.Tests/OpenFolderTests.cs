@@ -28,7 +28,34 @@ public sealed class OpenFolderTests
             .DistinctBy(test => test.Item1)
             .ToDictionary(test => test.Item1, test => $"{test.Test.File}:{test.Test.Line}");
         expected["Shop.Orders.WebOrderTests"] = "InheritedTests.cs:10";
-        var located = events[0].Locations!.ToDictionary(
+        var located = Located(events[0], dataSource: false);
+        Assert.Equal(expected, expected.Keys.ToDictionary(name => name, name => located.GetValueOrDefault(name, "not found")));
+    }
+
+    [Fact]
+    public async Task Locates_data_sources_and_the_cases_written_out_in_them_in_the_samples()
+    {
+        var events = await HelperProcess.Open(Samples.Path);
+
+        // "No discount" appears twice and FreeShipping yields from a loop, so those cases have no place of their own.
+        Assert.Equal(
+            new Dictionary<string, string>
+            {
+                ["Shop.Pricing.CurrencyTests"] = "CurrencyTests.cs:8",
+                ["Shop.Pricing.PriceTests.Currency_has_three_letters"] = "SharedCases.cs:5",
+                ["Shop.Pricing.PriceTests.Discount_is_applied"] = "PriceTests.cs:9",
+                ["Shop.Pricing.PriceTests.Discount_is_applied 10% off orders over 500"] = "PriceTests.cs:11",
+                ["Shop.Pricing.PriceTests.Discount_is_applied v2.1 rounding (legacy)"] = "PriceTests.cs:12",
+                ["Shop.Pricing.PriceTests.Discount_is_applied customer says \"half price\""] = "PriceTests.cs:13",
+                ["Shop.Pricing.PriceTests.Ships_for_free"] = "PriceTests.cs:18",
+                ["Shop.Pricing.PriceTests.Vat_is_a_quarter"] = "PriceTests.cs:7",
+            },
+            Located(events[0], dataSource: true));
+    }
+
+    private static Dictionary<string, string> Located(HelperEvent project, bool dataSource) => project.Locations!
+        .Where(location => location.DataSource == dataSource)
+        .ToDictionary(
             location => (location.Method, location.Case) switch
             {
                 (null, _) => location.ClassName,
@@ -36,8 +63,6 @@ public sealed class OpenFolderTests
                 (var method, var test) => $"{location.ClassName}.{method} {test.Name}",
             },
             location => $"{Path.GetFileName(location.File)}:{location.Line + 1}");
-        Assert.Equal(expected, expected.Keys.ToDictionary(name => name, name => located.GetValueOrDefault(name, "not found")));
-    }
 
     [Fact]
     public async Task Reads_inline_cases_with_the_names_NUnit_gives_them()

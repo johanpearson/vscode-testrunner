@@ -307,7 +307,7 @@ The other shape kept cases out of `TestProject`. The helper would send the engin
 
 ### Changes made during the work
 
-The user has not reviewed these yet.
+The user accepted these on 2026-12-15.
 
 - A run command sends a whole method with `cases: []`, not without cases. The field is always there, so the messages need no optional list.
 - A case key has two parts, the fixture (empty without one) and the name with `#2` for a repeat. `keys.ts` escapes `\`, `|` and `#`.
@@ -317,8 +317,44 @@ The user has not reviewed these yet.
 - Copy Name is in the context menu of method and case rows. A case that runs with others of the same name shows "together", and its tooltip and screen reader text say why.
 - NUnit's name for an argument is matched by a test that compares names read from source with the names NUnit gives, for numbers, limits such as `int.MaxValue`, characters, strings with control characters, enums, types and the `TestName` placeholders `{m}`, `{M}`, `{c}`, `{n}`, `{a}` and `{0}` to `{9}`.
 
+### Go to data source (part 2)
+
+The user accepted this sketch on 2026-12-15, before the work started.
+
+| State                                   | Owner     | Others                                                        |
+| --------------------------------------- | --------- | ------------------------------------------------------------- |
+| Where each data source is               | Helper    | Sent as locations with `dataSource: true`                     |
+| Where a data source is now, after edits | Locations | `TestsState.dataSources` lists the keys that have one         |
+| Whether a row has a data source         | Panel     | Worked out from `dataSources` and the prefixes of the row key |
+
+```ts
+interface TestLocation {
+  dataSource?: true; // the declaration of a TestCaseSource or TestFixtureSource member, or a case written in it
+}
+interface TestsState {
+  dataSources: string[]; // keys of the classes, methods and cases with a data source of their own
+}
+// Locations.dataSource(key) finds the nearest data source: the case, then the method, then the class.
+```
+
+- The helper reads `TestCaseSource` on a method and `TestFixtureSource` on a class. The member is looked up by name in the named type or in the test class with its base classes. Given only a type, the place is that type.
+- A case gets a place of its own when it sets its name with a `SetName` string that appears once in the member and is not inside a loop. Its place is the start of the expression that ends with `SetName`.
+- A row's context menu shows "Go to Data Source" only when the row has a data source. Its context carries the row key.
+
+The other shape put a `dataSource` flag on `TestClass` and `TestMethod`. It was rejected because the test tree would then carry places, which `Locations` owns, and run commands would send the flag back.
+
+Changes made during the work, not reviewed by the user yet:
+
+- A `SetName` inside a lambda counts as inside a loop, because `Select(x => new TestCaseData(x).SetName("a"))` gives many cases from one line.
+- After a run, a case of a `TestFixtureSource` fixture gets the place of the case with its name, as inline cases already did.
+- The reviewer found four ways the first version could guess. Now a `SetName` in a local function counts as inside a loop. A data source with any `SetName` that is not plain text, or that holds a `{` placeholder, gives none of its cases a place. An overloaded member name gives no data source. A test method inherited by the fixture looks the name up in the fixture, as NUnit does.
+
 ### Limits
 
+- Data sources are read only from a restored project, like inline cases. A project restored by its first run shows "Go to Data Source" after the folder is opened again, until #12 reads projects again.
+- A fixture named with `TestFixtureData.SetName` opens the declaration of its data source, not its own line.
+- A `TestCaseSource` that names an overloaded member shows no "Go to Data Source".
+- A class row has no "Go to Data Source". Its methods open the data source of a `TestFixtureSource` class.
 - Inline cases are read only from a restored project, because Roslyn knows the arguments of an attribute only when its type is known. Before a restore, a method shows no cases until it has run.
 - Other `TestName` placeholders, such as `{C}` and `{p}`, are shown as written until the method has run.
 - A case with an array among its `TestCase` arguments shows a wrong name until its method has run.

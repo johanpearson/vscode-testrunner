@@ -37,8 +37,17 @@ internal static class TestReader
                     method.Symbol.Name,
                     found.Case,
                     [.. found.Attribute.ApplicationSyntaxReference is { } syntax ? [syntax.GetSyntax().GetLocation()] : Array.Empty<Location>()]))),
+                .. Sourced(test.FullName, null, types.First(), types.First()),
+                .. methods.SelectMany(method => Sourced(test.FullName, method.Symbol.Name, method.Symbol, types.First())),
             ]);
     }
+
+    // A fixture's data source has no cases of its own, because its fixtures are not cases.
+    private static IEnumerable<TestLocation> Sourced(string className, string? method, ISymbol test, INamedTypeSymbol fixture) => DataSources.Of(test, fixture)
+        .SelectMany(source => LocationOf(className, method, null, source.Locations).Concat(method is null
+            ? []
+            : DataSources.Cases(source).SelectMany(found => LocationOf(className, method, found.Case, [found.Place]))))
+        .Select(location => location with { DataSource = true });
 
     private static IEnumerable<TestLocation> LocationOf(string className, string? method, Case? test, IEnumerable<Location> locations) => locations
         .Where(location => location.IsInSource)
