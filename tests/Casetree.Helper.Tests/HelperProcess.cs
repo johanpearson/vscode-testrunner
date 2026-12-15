@@ -76,8 +76,7 @@ internal sealed class HelperProcess : IDisposable
     /// <summary>Reads events up to and including the first one of this kind, or until the helper stops.</summary>
     public async Task<List<HelperEvent>> Read(string until)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromMinutes(2));
+        using var timeout = Limit();
         List<HelperEvent> events = [];
         while (events.LastOrDefault()?.Kind != until
             && await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
@@ -91,8 +90,17 @@ internal sealed class HelperProcess : IDisposable
     public async Task<int> Close()
     {
         process.StandardInput.Close();
-        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+        using var timeout = Limit();
+        await process.WaitForExitAsync(timeout.Token);
         return process.ExitCode;
+    }
+
+    /// <summary>A helper that stops responding fails the test, instead of making the whole run hang.</summary>
+    private static CancellationTokenSource Limit()
+    {
+        var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromMinutes(2));
+        return timeout;
     }
 
     public void Dispose()
@@ -100,7 +108,7 @@ internal sealed class HelperProcess : IDisposable
         if (!process.HasExited)
         {
             process.Kill(entireProcessTree: true);
-            process.WaitForExit();
+            process.WaitForExit(TimeSpan.FromSeconds(30));
         }
 
         process.Dispose();

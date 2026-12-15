@@ -30,6 +30,7 @@ jobs:
       - run: dotnet code-ratchet --format github
 
   extension:
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -47,7 +48,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: dotnet restore samples/Samples.slnx
-      - run: dotnet test tests/Casetree.Helper.Tests
+      # A test that hangs is named in the log and ends the run, instead of running until the job is cancelled.
+      - run: dotnet test tests/Casetree.Helper.Tests --blame-hang-timeout 5m --blame-hang-dump-type none
       - run: npm run smoke
         if: runner.os != 'Linux'
       - run: xvfb-run -a npm run smoke
