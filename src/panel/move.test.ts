@@ -33,7 +33,7 @@ describe("move", () => {
   it.each([
     { key: "ArrowLeft", collapsed: [], to: { kind: "toggle", key: price } },
     { key: "ArrowRight", collapsed: [price], to: { kind: "toggle", key: price } },
-    { key: "Enter", collapsed: [], to: { kind: "toggle", key: price } },
+    { key: "Enter", collapsed: [], to: { kind: "open", key: price } },
     { key: "a", collapsed: [], to: undefined },
   ])("$key on a section with collapsed $collapsed gives $to.kind", ({ key, collapsed, to }) => {
     expect(

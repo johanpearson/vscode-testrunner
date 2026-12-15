@@ -97,7 +97,7 @@ export function rowsOf(
 
 // panel/move.ts
 export interface Action {
-  kind: "select" | "toggle";
+  kind: "select" | "toggle" | "open";
   key: string;
 }
 export function move(press: { rows: Row[]; selected: string | undefined; key: string }): Action | undefined;
@@ -136,8 +136,10 @@ internal sealed record LoadedProject(
 
 internal static class TestReader
 {
-    public static IReadOnlyList<TestClass> Read(IReadOnlyList<Compilation> compilations);
+    public static IReadOnlyList<LocatedClass> Read(IReadOnlyList<Compilation> compilations);
 }
+
+internal sealed record LocatedClass(TestClass Class, IReadOnlyList<TestLocation> Locations);
 ```
 
 `TestReader` is the only code that decides what a test is. It takes one `Compilation` for each target framework and lists a test once. It does not care where the files came from. When a reference is missing, it recognizes attributes by name.
@@ -252,13 +254,14 @@ It was rejected because the host would have to know about engine IDs, which are 
 - `TestReader` gives each class and method the place of its name. An inherited method points to the class that declares it. A class with several parts points to the first one.
 - `Locations` moves a place when a change in VS Code adds or removes text before it. Each range in one change event is in the text before the event, so they are applied from the end of the file.
 - Lines and characters count from zero, as in Roslyn and VS Code.
-- Double-click opens a class or a method. Enter opens a method. Enter on a class still opens or closes its section.
+- Double-click and Enter open a class or a method. A single click only selects a row. The chevron of a class, and the arrow keys, open or close its section.
 
 The other shape put the place on each method in `TestProject`. It was rejected because the panel and the run command would carry file paths that only the host uses.
 
 Limits:
 
-- An edit that is closed without saving still moves the places, and a file that changes outside VS Code does not move them. Both are fixed when #11 reads files again.
+- The helper reads files from disk. Places are wrong for a file with unsaved edits when the folder is loaded again, and for edits made while it loads. An edit that is closed without saving still moves the places, and a change outside VS Code does not. #11 fixes all of these when it reads the open documents.
+- A test that a derived class overrides without its attribute opens the base method.
 - Tests from a compiled base class have no place and open nothing.
 
 ## Limits

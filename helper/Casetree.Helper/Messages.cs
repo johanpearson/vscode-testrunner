@@ -28,7 +28,6 @@ internal sealed record StopCommand : Command;
 [JsonDerivedType(typeof(FinishedEvent), "finished")]
 internal abstract record Event;
 
-// Where each class and method is declared, for opening it.
 internal sealed record ProjectEvent(TestProject Project, IReadOnlyList<TestLocation> Locations) : Event;
 
 internal sealed record LoadedEvent : Event;

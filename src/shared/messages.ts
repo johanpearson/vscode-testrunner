@@ -71,6 +71,5 @@ export type PanelState =
 export type RunRequest =
   { kind: "run"; prefix: string } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
 
-// open: the source of the class or method with this key.
 export type PanelMessage =
   { kind: "ready" | "restart" | "trust" | "openFolder" } | { kind: "open"; key: string } | RunRequest;

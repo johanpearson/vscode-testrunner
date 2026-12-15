@@ -25,6 +25,7 @@ Then open a folder with NUnit tests and select the Casetree icon in the sidebar.
 
 - The buttons at the top run all tests, rerun failed tests, repeat the last run, or stop.
 - Point at a class or a test to see its run button. Right-click a class to run its namespace or project.
+- Double-click a class or a test, or select it and press Enter, to open its source. Select a class's arrow to collapse or expand it.
 - **Casetree: Run Tests...** in the Command Palette lists every project, namespace, class and test.
 
 Casetree builds the projects before it runs them. A run that you start during another run waits for its turn.

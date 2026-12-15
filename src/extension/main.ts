@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as vscode from "vscode";
 import type { PanelMessage, PanelState, RunRequest } from "../shared/messages.js";
 import { type Helper, startHelper } from "./helper.js";
-import type { Edit } from "./locations.js";
+import type { Edit, SourceLocation } from "./locations.js";
 import { pageHtml } from "./page.js";
 import { partsOf } from "./parts.js";
 import { Session } from "./session.js";
@@ -91,11 +91,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 
   async openSource(key: string): Promise<void> {
     const location = this.session?.locations.get(key);
-    if (!location) return;
-    const position = new vscode.Position(location.line, location.character);
-    await vscode.window.showTextDocument(vscode.Uri.file(location.file), {
-      selection: new vscode.Range(position, position),
-    });
+    if (location) await showSource(location);
   }
 
   commands(): vscode.Disposable[] {
@@ -188,4 +184,14 @@ function menuContextOf(value: unknown): MenuContext {
 
 function prefixRequest(prefix: string | undefined): RunRequest | undefined {
   return prefix === undefined ? undefined : { kind: "run", prefix };
+}
+
+async function showSource({ file, line, character }: SourceLocation): Promise<void> {
+  const position = new vscode.Position(line, character);
+  const selection = new vscode.Range(position, position);
+  await vscode.window
+    .showTextDocument(vscode.Uri.file(file), { selection })
+    .then(undefined, (error: unknown) =>
+      vscode.window.showErrorMessage(`Casetree could not open ${file}: ${String(error)}`),
+    );
 }

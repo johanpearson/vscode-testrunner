@@ -14,12 +14,12 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
         {
             await foreach (var project in ProjectLoader.Load(folder, message => write(new ProblemEvent(message))))
             {
-                var read = TestReader.Read(project.Compilations);
-                if (read.Count > 0)
+                var located = TestReader.Read(project.Compilations);
+                if (located.Count > 0)
                 {
-                    var tests = new TestProject(project.Path, project.Name, [.. read.Select(test => test.Class)]);
+                    var tests = new TestProject(project.Path, project.Name, [.. located.Select(test => test.Class)]);
                     projects[project.Path] = (tests, project.Assemblies);
-                    write(new ProjectEvent(tests, [.. read.SelectMany(test => test.Locations)]));
+                    write(new ProjectEvent(tests, [.. located.SelectMany(test => test.Locations)]));
                 }
             }
         }

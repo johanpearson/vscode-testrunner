@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Casetree.Helper;
 
-internal sealed record ReadClass(TestClass Class, IReadOnlyList<TestLocation> Locations);
+internal sealed record LocatedClass(TestClass Class, IReadOnlyList<TestLocation> Locations);
 
 internal static class TestReader
 {
@@ -10,22 +10,23 @@ internal static class TestReader
         ["Test", "TestAttribute", "TestCase", "TestCaseAttribute", "TestCaseSource", "TestCaseSourceAttribute"];
 
     // Code for one target framework can have tests that the others do not have.
-    public static IReadOnlyList<ReadClass> Read(IReadOnlyList<Compilation> compilations) =>
+    public static IReadOnlyList<LocatedClass> Read(IReadOnlyList<Compilation> compilations) =>
     [
         .. compilations
             .SelectMany(compilation => Classes(compilation.Assembly.GlobalNamespace))
             .Where(type => !type.IsAbstract)
             .GroupBy(type => (Namespace: Namespace(type), Name: Name(type)))
-            .Select(types => Locate(new TestClass(types.Key.Namespace, types.Key.Name, []), types))
-            .Where(read => read.Class.Methods.Count > 0),
+            .Select(types => Locate(types.Key.Namespace, types.Key.Name, types))
+            .Where(located => located.Class.Methods.Count > 0),
     ];
 
     // An inherited method is located in the class that declares it.
-    private static ReadClass Locate(TestClass test, IEnumerable<INamedTypeSymbol> types)
+    private static LocatedClass Locate(string ns, string name, IEnumerable<INamedTypeSymbol> types)
     {
         var methods = types.SelectMany(Methods).DistinctBy(method => method.Name).ToList();
-        return new ReadClass(
-            test with { Methods = [.. methods.Select(method => method.Name)] },
+        var test = new TestClass(ns, name, [.. methods.Select(method => method.Name)]);
+        return new LocatedClass(
+            test,
             [.. LocationOf(test.FullName, null, types.First()), .. methods.SelectMany(method => LocationOf(test.FullName, method.Name, method))]);
     }
 
