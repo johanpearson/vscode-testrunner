@@ -108,8 +108,10 @@ internal sealed class HelperProcess : IDisposable
     public Task<List<HelperEvent>> Load(string folder) => Send(new { kind = "open", folder }, until: "loaded");
 
     /// <summary>Starts a run of everything that was loaded, without waiting for it.</summary>
-    public Task Start(List<HelperEvent> loaded, bool debug = false) => process.StandardInput.WriteLineAsync(
-        JsonSerializer.Serialize(new { kind = "run", projects = loaded.Projects(), debug }, JsonSerializerOptions.Web));
+    public Task Start(List<HelperEvent> loaded, bool debug = false) => Write(new { kind = "run", projects = loaded.Projects(), debug });
+
+    /// <summary>Sends a command without waiting for an event.</summary>
+    public Task Write(object command) => process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(command, JsonSerializerOptions.Web));
 
     public Task<List<HelperEvent>> Run(params TestProject[] projects) => Send(new { kind = "run", projects }, until: "finished");
 

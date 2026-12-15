@@ -23,8 +23,8 @@ internal sealed record StopCommand : Command;
 // The answer to an attach event. Error is VS Code's message when the debugger could not attach.
 internal sealed record AttachedCommand(string? Error = null) : Command;
 
-// The extension's debug session ended.
-internal sealed record DebugEndedCommand : Command;
+// The extension's debug session of this test process ended.
+internal sealed record DebugEndedCommand(int ProcessId) : Command;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(ProjectEvent), "project")]

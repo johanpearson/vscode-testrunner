@@ -493,7 +493,7 @@ sequenceDiagram
 | `run` command         | `debug: true` for a debug run                                         |
 | `attach` event        | The test process ID and the project name, for "Casetree: <project>"   |
 | `attached` command    | The answer to `attach`, with VS Code's message when the attach failed |
-| `debugEnded` command  | Our debug session ended                                               |
+| `debugEnded` command  | The ID of the test process whose debug session ended                  |
 | `run` request (panel) | `debug: true` from the Debug button                                   |
 | `Run` in `PanelState` | `debug`, so the toolbar says "Debugging 12 tests…"                    |
 
@@ -511,7 +511,7 @@ sequenceDiagram
 - A debug run runs one project at a time (`MaxCpuCount` 1), and only the newest target framework of each project. The helper reads it from `tfm` in the assembly's `.runtimeconfig.json`.
 - VSTest starts the test process itself and calls `AttachDebuggerToProcess`. No test runs until the helper returns.
 - When the attach fails, the run problem is "The debugger could not attach: " and VS Code's message. VSTest then runs that project's tests without the debugger.
-- VS Code's Stop on an attach session only detaches, and the tests would go on. On `debugEnded` the helper therefore stops the run if the attached test process is still alive. If it has exited, the session ended because its project finished, and the run goes on.
+- VS Code's Stop on an attach session only detaches, and the tests would go on. On `debugEnded` the helper therefore stops the run if that test process is still alive. If it has exited, the session ended because its project finished, and the run goes on. The command names the process, because the next project's process can already wait for the debugger when the previous session ends.
 - Casetree's Stop needs nothing new: ending the test process ends the debug session.
 - Without `ms-dotnettools.csharp`, a Debug request starts nothing and VS Code shows a notification with an Install button.
 - Debugging uses the Debug configuration. The build already uses the default configuration, which is Debug. #21 must keep debugging on Debug when it adds the configuration setting.

@@ -43,7 +43,7 @@ while (await input.ReadLineAsync() is { } line)
             case AttachedCommand answer:
                 attachments.Answer(answer);
                 break;
-            case DebugEndedCommand when attachments.Detached():
+            case DebugEndedCommand ended when Attachments.Detached(ended.ProcessId):
                 await stop.CancelAsync();
                 break;
         }

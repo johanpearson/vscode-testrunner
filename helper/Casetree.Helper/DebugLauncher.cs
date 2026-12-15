@@ -22,7 +22,7 @@ internal sealed class DebugLauncher(IReadOnlyList<ProjectRun> projects, Action<E
     public bool AttachDebuggerToProcess(AttachDebuggerInfo attachDebuggerInfo, CancellationToken cancellationToken)
     {
         write(new AttachEvent(attachDebuggerInfo.ProcessId, NameOf(attachDebuggerInfo.Sources ?? [])));
-        if (attachments.WaitFor(attachDebuggerInfo.ProcessId, cancellationToken).Error is not { } error)
+        if (attachments.Next(cancellationToken).Error is not { } error)
         {
             return true;
         }
