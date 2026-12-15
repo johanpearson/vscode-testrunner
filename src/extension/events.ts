@@ -1,4 +1,4 @@
-import type { HelperEvent, ResultEvent, RunPhase, TestClass, TestProject } from "../shared/messages.js";
+import type { HelperEvent, ResultEvent, RunPhase, TestClass, TestMethod, TestProject } from "../shared/messages.js";
 
 interface Shape<T> {
   texts: (keyof T & string)[];
@@ -6,7 +6,8 @@ interface Shape<T> {
   isItem: (item: unknown) => boolean;
 }
 
-const isTestClass = hasShape<TestClass>({ texts: ["namespace", "name"], list: "methods", isItem: isText });
+const isTestMethod = hasShape<TestMethod>({ texts: ["name"], list: "cases", isItem: isCase });
+const isTestClass = hasShape<TestClass>({ texts: ["namespace", "name"], list: "methods", isItem: isTestMethod });
 const isTestProject = hasShape<TestProject>({ texts: ["path", "name"], list: "classes", isItem: isTestClass });
 
 const phases: unknown[] = ["building", "testing"] satisfies RunPhase[];
@@ -20,7 +21,8 @@ const isEvent: Record<HelperEvent["kind"], (event: Record<string, unknown>) => b
   result: (event) =>
     ["path", "className", "method"].every((name) => isText(event[name])) &&
     statuses.includes(event["status"]) &&
-    isNumber(event["duration"]),
+    isNumber(event["duration"]) &&
+    (event["case"] === undefined || isCase(event["case"])),
   runProblem: (event) => isText(event["message"]),
   finished: () => true,
 };
@@ -55,9 +57,20 @@ function isText(value: unknown): value is string {
 
 function isTestLocation(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  const { className, method, file, line, character } = value;
+  const { className, method, case: test, file, line, character } = value;
   return (
-    [className, file].every(isText) && [line, character].every(isNumber) && (method === undefined || isText(method))
+    [className, file].every(isText) &&
+    [line, character].every(isNumber) &&
+    (method === undefined || isText(method)) &&
+    (test === undefined || isCase(test))
+  );
+}
+
+function isCase(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { name, fixture, occurrence } = value;
+  return (
+    isText(name) && (fixture === undefined || isText(fixture)) && (occurrence === undefined || isNumber(occurrence))
   );
 }
 

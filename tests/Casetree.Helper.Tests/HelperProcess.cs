@@ -5,11 +5,18 @@ using System.Text.Json;
 
 namespace Casetree.Helper.Tests;
 
-internal sealed record TestClass(string Namespace, string Name, string[] Methods);
+internal sealed record TestClass(string Namespace, string Name, TestMethod[] Methods);
+
+internal sealed record TestMethod(string Name, Case[] Cases)
+{
+    public static TestMethod[] All(params string[] names) => [.. names.Select(name => new TestMethod(name, []))];
+}
+
+internal sealed record Case(string Name, string? Fixture, int? Occurrence);
 
 internal sealed record TestProject(string Path, string Name, TestClass[] Classes);
 
-internal sealed record TestLocation(string ClassName, string? Method, string File, int Line, int Character);
+internal sealed record TestLocation(string ClassName, string? Method, Case? Case, string File, int Line, int Character);
 
 internal sealed record HelperEvent(
     string Kind,
@@ -20,19 +27,38 @@ internal sealed record HelperEvent(
     string? ClassName,
     string? Method,
     string? Status,
-    double Duration);
+    double Duration,
+    Case? Case);
 
 internal static class HelperEvents
 {
     public static TestProject[] Projects(this IEnumerable<HelperEvent> events) =>
         [.. events.Select(e => e.Project).OfType<TestProject>()];
 
-    /// <summary>The last status of each method.</summary>
+    /// <summary>Each case as "Namespace.Class.Method fixture|name#occurrence", in order.</summary>
+    public static IEnumerable<string> Cases(this TestProject project) => project.Classes
+        .SelectMany(c => c.Methods, (c, method) => (Id: $"{c.Namespace}.{c.Name}.{method.Name}", method.Cases))
+        .SelectMany(method => method.Cases.Select(test => $"{method.Id} {Name(test)}"))
+        .Order(StringComparer.Ordinal);
+
+    /// <summary>The last status of each case, named as in <see cref="Cases"/>.</summary>
+    public static IEnumerable<string> CaseStatuses(this IEnumerable<HelperEvent> events) => events
+        .Where(e => e is { Kind: "result", Case: not null })
+        .GroupBy(e => $"{e.ClassName}.{e.Method} {Name(e.Case!)}")
+        .Select(test => $"{test.Key} {test.Last().Status}")
+        .Order(StringComparer.Ordinal);
+
+    /// <summary>The status of each method, as the panel shows it: failed when one case failed.</summary>
     public static IEnumerable<string> Statuses(this IEnumerable<HelperEvent> events) => events
         .Where(e => e.Kind == "result")
         .GroupBy(e => $"{e.ClassName}.{e.Method}")
-        .Select(method => $"{method.Key} {method.Last().Status}")
+        .Select(method => $"{method.Key} {Combined([.. method.GroupBy(e => e.Case).Select(test => test.Last().Status!)])}")
         .Order();
+
+    private static string Name(Case test) => $"{test.Fixture}|{test.Name}#{test.Occurrence ?? 1}";
+
+    private static string Combined(List<string> statuses) =>
+        statuses.Contains("running") ? "running" : statuses.Contains("failed") ? "failed" : statuses.Contains("passed") ? "passed" : "skipped";
 }
 
 internal sealed class HelperProcess : IDisposable

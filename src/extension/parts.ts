@@ -32,7 +32,11 @@ export function partsOf(projects: TestProject[]): Part[] {
 
 function methodParts(project: TestProject, testClass: TestClass): Part[] {
   const description = `${classTitle(testClass)} in ${place(project, testClass)}`;
-  return testClass.methods.map((label) => ({ label, description, prefix: methodKey(project, testClass, label) }));
+  return testClass.methods.map(({ name }) => ({
+    label: name,
+    description,
+    prefix: methodKey(project, testClass, name),
+  }));
 }
 
 const place = (project: TestProject, { namespace }: TestClass): string =>

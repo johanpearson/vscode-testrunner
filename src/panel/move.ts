@@ -1,4 +1,4 @@
-import type { Row } from "./rows.js";
+import type { CaseRow, MethodRow, Row } from "./rows.js";
 
 export interface Action {
   kind: "select" | "toggle" | "open";
@@ -30,10 +30,12 @@ export function move({ rows, selected, key }: KeyPress): Action | undefined {
   return next && { kind: "select", key: next.key };
 }
 
+const parentOf = (row: MethodRow | CaseRow): string => (row.kind === "case" ? row.method : row.section);
+
 // What a key does to the selected row itself, before it moves the selection.
 function ownAction(row: Row | undefined, key: string): Action | undefined {
   if (!row) return undefined;
   if (key === "Enter") return { kind: "open", key: row.key };
-  if (row.kind === "method") return key === "ArrowLeft" ? { kind: "select", key: row.section } : undefined;
+  if (row.kind !== "section") return key === "ArrowLeft" ? { kind: "select", key: parentOf(row) } : undefined;
   return key === (row.open ? "ArrowLeft" : "ArrowRight") ? { kind: "toggle", key: row.key } : undefined;
 }

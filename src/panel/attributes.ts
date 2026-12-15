@@ -1,5 +1,5 @@
 import { formatDuration } from "./duration.js";
-import type { MethodRow, Row, SectionRow, Status } from "./rows.js";
+import type { CaseRow, MethodRow, Row, SectionRow, Status } from "./rows.js";
 
 const statusTexts: Record<Status, string> = {
   notRun: "not run",
@@ -19,7 +19,15 @@ export function attributesOf(row: Row) {
         "aria-label": describeSection(row),
         "data-vscode-context": menuContext(row),
       }
-    : { "aria-level": 2, "aria-label": describeMethod(row) };
+    : {
+        "aria-level": row.kind === "case" ? 3 : 2,
+        "aria-label": describeTest(row),
+        "data-vscode-context": JSON.stringify({
+          webviewSection: "test",
+          preventDefaultContextMenuItems: true,
+          fullName: row.title,
+        }),
+      };
 }
 
 function describeSection({ title, location, counts: { total, passed, failed } }: SectionRow): string {
@@ -28,10 +36,14 @@ function describeSection({ title, location, counts: { total, passed, failed } }:
   return `${title}, ${location}, ${tests}${results}`;
 }
 
-function describeMethod({ name, status, duration }: MethodRow): string {
-  const text = `${name}, ${statusTexts[status]}`;
+function describeTest(row: MethodRow | CaseRow): string {
+  const { name, status, duration } = row;
+  const together = row.kind === "case" && row.together ? `, ${togetherText}` : "";
+  const text = `${name}, ${statusTexts[status]}${together}`;
   return duration === undefined ? text : `${text}, ${formatDuration(duration)}`;
 }
+
+export const togetherText = "runs with the cases of the same name";
 
 // VS Code reads this to show the commands from package.json, and gives it to the command.
 function menuContext({ project, namespace }: SectionRow): string {

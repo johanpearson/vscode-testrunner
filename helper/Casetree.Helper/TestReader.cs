@@ -20,21 +20,31 @@ internal static class TestReader
             .Where(located => located.Class.Methods.Count > 0),
     ];
 
-    // An inherited method is located in the class that declares it.
+    // An inherited method is located in the class that declares it. An inline case is located at its attribute.
     private static LocatedClass Locate(string ns, string name, IEnumerable<INamedTypeSymbol> types)
     {
-        var methods = types.SelectMany(Methods).DistinctBy(method => method.Name).ToList();
-        var test = new TestClass(ns, name, [.. methods.Select(method => method.Name)]);
+        var methods = types.SelectMany(Methods).DistinctBy(method => method.Name)
+            .Select(method => (Symbol: method, Cases: NUnitCases.Read(method)))
+            .ToList();
+        var test = new TestClass(ns, name, [.. methods.Select(method => new TestMethod(method.Symbol.Name, [.. method.Cases.Select(found => found.Case)]))]);
         return new LocatedClass(
             test,
-            [.. LocationOf(test.FullName, null, types.First()), .. methods.SelectMany(method => LocationOf(test.FullName, method.Name, method))]);
+            [
+                .. LocationOf(test.FullName, null, null, types.First().Locations),
+                .. methods.SelectMany(method => LocationOf(test.FullName, method.Symbol.Name, null, method.Symbol.Locations)),
+                .. methods.SelectMany(method => method.Cases.SelectMany(found => LocationOf(
+                    test.FullName,
+                    method.Symbol.Name,
+                    found.Case,
+                    [.. found.Attribute.ApplicationSyntaxReference is { } syntax ? [syntax.GetSyntax().GetLocation()] : Array.Empty<Location>()]))),
+            ]);
     }
 
-    private static IEnumerable<TestLocation> LocationOf(string className, string? method, ISymbol symbol) => symbol.Locations
+    private static IEnumerable<TestLocation> LocationOf(string className, string? method, Case? test, IEnumerable<Location> locations) => locations
         .Where(location => location.IsInSource)
         .Take(1)
         .Select(location => location.GetLineSpan())
-        .Select(span => new TestLocation(className, method, span.Path, span.StartLinePosition.Line, span.StartLinePosition.Character));
+        .Select(span => new TestLocation(className, method, span.Path, span.StartLinePosition.Line, span.StartLinePosition.Character, test));
 
     private static IEnumerable<INamedTypeSymbol> Classes(INamespaceOrTypeSymbol container) => container.GetMembers()
         .OfType<INamespaceOrTypeSymbol>()

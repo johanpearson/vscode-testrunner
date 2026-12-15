@@ -1,7 +1,7 @@
 namespace Casetree.Helper;
 
-/// <summary>Combines the results of all cases of a method, in every target framework.</summary>
-internal sealed class Tally(TestMethod method, int cases)
+/// <summary>Combines the results of a case, or of a plain test, in every target framework.</summary>
+internal sealed class Tally(FoundCase test, int cases)
 {
     private readonly HashSet<TestStatus> seen = [];
     private int remaining = cases;
@@ -21,7 +21,7 @@ internal sealed class Tally(TestMethod method, int cases)
 
     /// <param name="complete">Whether no more cases will run.</param>
     public ResultEvent Result(bool complete) =>
-        new(method.Path, method.ClassName, method.Name, Status(complete), duration);
+        new(test.Method.Path, test.Method.ClassName, test.Method.Name, Status(complete), duration, test.Case);
 
     private TestStatus Status(bool complete)
     {
