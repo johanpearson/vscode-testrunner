@@ -4,6 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  # macOS took over 30 minutes and hung, so it runs only when started by hand from the Actions tab (#33).
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: Include macOS
+        type: boolean
+        default: true
 
 jobs:
   quality:
@@ -34,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(inputs.macos && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

@@ -26,7 +26,7 @@ C# stack: .NET 10 SDK (`global.json`), xUnit v3 for our own tests, package versi
 | `npx code-ratchet --file <path>` | Score a file, repeat `--file` for more                   |
 | `npx code-ratchet --list`        | Also list every file below 10                            |
 
-A Stop hook runs typecheck, lint, format:check, tests, check:cs and code-ratchet before Claude may stop. After a pass it saves a hash of the working tree in `.git/casetree-stop-pass`. It skips when nothing changed since, and otherwise runs only the C# checks for C# changes, or only the TypeScript checks when no C# file changed. Delete that file to force a full run. CI runs the same checks on every PR, and runs the tests and the smoke test on Windows, macOS and Linux.
+A Stop hook runs typecheck, lint, format:check, tests, check:cs and code-ratchet before Claude may stop. After a pass it saves a hash of the working tree in `.git/casetree-stop-pass`. It skips when nothing changed since, and otherwise runs only the C# checks for C# changes, or only the TypeScript checks when no C# file changed. Delete that file to force a full run. CI runs the same checks on every PR, and runs the tests and the smoke test on Windows and Linux. macOS runs only when CI is started by hand from the Actions tab, because it took over 30 minutes and hung (#33).
 
 ## C#
 
