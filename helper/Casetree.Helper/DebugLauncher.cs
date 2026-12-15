@@ -1,11 +1,10 @@
-using System.Threading.Channels;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client.Interfaces;
 
 namespace Casetree.Helper;
 
 /// <summary>Lets the extension attach its debugger to each test process that VSTest starts, before a test runs.</summary>
-internal sealed class DebugLauncher(IReadOnlyList<ProjectRun> projects, Action<Event> write, ChannelReader<AttachedCommand> answers)
+internal sealed class DebugLauncher(IReadOnlyList<ProjectRun> projects, Action<Event> write, Attachments attachments)
     : ITestHostLauncher3
 {
     public bool IsDebug => true;
@@ -23,7 +22,7 @@ internal sealed class DebugLauncher(IReadOnlyList<ProjectRun> projects, Action<E
     public bool AttachDebuggerToProcess(AttachDebuggerInfo attachDebuggerInfo, CancellationToken cancellationToken)
     {
         write(new AttachEvent(attachDebuggerInfo.ProcessId, NameOf(attachDebuggerInfo.Sources ?? [])));
-        if (answers.ReadAsync(cancellationToken).AsTask().GetAwaiter().GetResult().Error is not { } error)
+        if (attachments.WaitFor(attachDebuggerInfo.ProcessId, cancellationToken).Error is not { } error)
         {
             return true;
         }

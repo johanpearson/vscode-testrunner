@@ -1,4 +1,3 @@
-using System.Threading.Channels;
 using System.Xml;
 
 namespace Casetree.Helper;
@@ -37,7 +36,7 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
     }
 
     /// <summary>Always ends with one finished event, also when the run is stopped or fails.</summary>
-    public async Task Run(IReadOnlyList<TestProject> selected, ChannelReader<AttachedCommand>? debugger, CancellationToken stop)
+    public async Task Run(IReadOnlyList<TestProject> selected, Attachments? debugger, CancellationToken stop)
     {
         Log.Write($"Run started {DateTime.Now:yyyy-MM-dd}");
         try

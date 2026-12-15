@@ -10,6 +10,7 @@ namespace Casetree.Helper;
 [JsonDerivedType(typeof(RunCommand), "run")]
 [JsonDerivedType(typeof(StopCommand), "stop")]
 [JsonDerivedType(typeof(AttachedCommand), "attached")]
+[JsonDerivedType(typeof(DebugEndedCommand), "debugEnded")]
 internal abstract record Command;
 
 internal sealed record OpenCommand(string Folder) : Command;
@@ -21,6 +22,9 @@ internal sealed record StopCommand : Command;
 
 // The answer to an attach event. Error is VS Code's message when the debugger could not attach.
 internal sealed record AttachedCommand(string? Error = null) : Command;
+
+// The extension's debug session ended.
+internal sealed record DebugEndedCommand : Command;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(ProjectEvent), "project")]

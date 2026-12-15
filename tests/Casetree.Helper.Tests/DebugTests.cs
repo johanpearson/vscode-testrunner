@@ -34,10 +34,28 @@ public sealed class DebugTests
         Assert.Equal(["Tests.Works passed"], events.Statuses());
     }
 
-    /// <summary>Starts a debug run of one passing test, and reads the events up to its attach event.</summary>
-    private static async Task<List<HelperEvent>> StartDebugging(HelperProcess helper, TestFolder folder)
+    // VS Code's Stop only detaches the debugger, and the test would go on.
+    [Fact]
+    public async Task Stops_when_the_debug_session_ends_during_a_test()
     {
-        folder.AddRunnableProject("A", "class Tests { [Test] public void Works() { } }");
+        using var folder = new TestFolder();
+        using var helper = HelperProcess.Start();
+        var waiting = await StartDebugging(helper, folder, "class Tests { [Test] public void Never_ends() => System.Threading.Thread.Sleep(-1); }");
+        using var testProcess = Process.GetProcessById(waiting[^1].ProcessId!.Value);
+        await helper.Send(new { kind = "attached" }, until: "result");
+
+        await helper.Send(new { kind = "debugEnded" }, until: "finished");
+
+        Assert.True(testProcess.WaitForExit(TimeSpan.FromSeconds(10)), "The test process is still running.");
+    }
+
+    /// <summary>Starts a debug run of the tests, and reads the events up to its attach event.</summary>
+    private static async Task<List<HelperEvent>> StartDebugging(
+        HelperProcess helper,
+        TestFolder folder,
+        string tests = "class Tests { [Test] public void Works() { } }")
+    {
+        folder.AddRunnableProject("A", tests);
         await helper.Start(await helper.Load(folder.Path), debug: true);
         return await helper.Read(until: "attach");
     }

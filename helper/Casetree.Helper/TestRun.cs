@@ -1,4 +1,3 @@
-using System.Threading.Channels;
 using Microsoft.TestPlatform.VsTestConsole.TranslationLayer;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client;
@@ -14,12 +13,12 @@ internal sealed record FoundCase(MethodId Method, Case? Case);
 
 /// <summary>One run in VSTest. This is the only code that uses VSTest.</summary>
 /// <param name="discovered">Gets the cases that VSTest lists for a project, before they run.</param>
-/// <param name="debugger">The answers to attach events, in a debug run.</param>
+/// <param name="debugger">The test processes to attach the debugger to, in a debug run.</param>
 internal sealed class TestRun(
     IReadOnlyList<ProjectRun> projects,
     Action<Event> write,
     Action<string, ILookup<MethodId, Case>> discovered,
-    ChannelReader<AttachedCommand>? debugger,
+    Attachments? debugger,
     CancellationToken stop)
     : ITestDiscoveryEventsHandler2, ITestRunEventsHandler
 {
