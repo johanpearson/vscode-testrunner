@@ -1,7 +1,7 @@
 import { formatDuration } from "./duration.js";
 import type { CaseRow, MethodRow, Row, SectionRow, Status } from "./rows.js";
 
-const statusTexts: Record<Status, string> = {
+export const statusTexts: Record<Status, string> = {
   notRun: "not run",
   queued: "queued",
   running: "running",

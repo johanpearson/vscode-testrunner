@@ -29,12 +29,13 @@ These types are the contract between the parts. They live in `src/shared/message
 
 The main ones are:
 
-| Message         | Content                                                                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `HelperCommand` | `open` a folder, `run` a part of the tree, or `stop`                                                                                     |
-| `HelperEvent`   | While loading: `project` with its locations, `problem`, `loaded`. During a run: `phase`, `result`, `runProblem`, `finished`              |
-| `PanelState`    | Everything the panel shows: the projects, the latest results, what is queued or running, and the problems                                |
-| `PanelMessage`  | What the user asked for: `run` with a key prefix, `rerunFailed`, `repeatLast`, `stop`, `open` with a key, or one of the notice's buttons |
+| Message         | Content                                                                                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HelperCommand` | `open` a folder, `run` a part of the tree, or `stop`                                                                                                                                          |
+| `HelperEvent`   | While loading: `project` with its locations, `problem`, `loaded`. During a run: `phase`, `result`, `runProblem`, `finished`                                                                   |
+| `PanelState`    | Everything the panel shows: the projects, the latest results, what is queued or running, and the problems                                                                                     |
+| `PanelMessage`  | What the user asked for: `run` with a key prefix, `rerunFailed`, `repeatLast`, `stop`, `open` with a key, `details` of a key, `openFile` with a file and line, or one of the notice's buttons |
+| `HostMessage`   | What the host posts: the whole `PanelState`, or the `details` of the key the panel asked for                                                                                                  |
 
 The host checks every line from the helper by hand in `parseHelperEvent`. The helper does the same for commands. The panel and the host come from the same build, so their messages are not checked.
 
@@ -54,6 +55,7 @@ src/
 │   ├── session.ts          # the tests, results and run queue of one opened folder
 │   ├── locations.ts        # where each class and method is, moved along with edits
 │   ├── select.ts           # the part of the projects with some keys
+│   ├── menu.ts             # menuContextOf, what a context menu gives a command
 │   ├── parts.ts            # what the Run Tests command offers
 │   └── throttle.ts         # limits how often the panel is updated
 └── panel/
@@ -63,6 +65,9 @@ src/
     ├── rows.ts             # rowsOf
     ├── attributes.ts       # what a screen reader says about a row, and its context menu
     ├── duration.ts         # formatDuration
+    ├── details.ts          # detailsSections, the texts of a result in order
+    ├── stack.ts            # framesOf, the file and line of each stack frame
+    ├── summary.ts          # summaryOf, the counts and failures of a class or method
     └── move.ts             # move, what a key does
 smoke/                      # starts a real VS Code on the sample solution
 ```
@@ -123,7 +128,8 @@ helper/Casetree.Helper/
 ├── NUnitNames.cs     # what NUnit's adapter reports -> fixture, class and method
 ├── SourceMethods.cs  # source file and line -> class and method
 ├── MethodMatcher.cs  # fixture, class and method -> a method in the list
-└── Tally.cs          # the results of all cases -> one status and duration
+├── Tally.cs          # the results of all cases -> one status, duration and details
+└── ResultDetails.cs  # a VSTest result -> its texts, capped
 tests/Casetree.Helper.Tests/
 ```
 
@@ -359,6 +365,54 @@ Changes made during the work, accepted by the user on 2026-12-15:
 - Other `TestName` placeholders, such as `{C}` and `{p}`, are shown as written until the method has run.
 - A case with an array among its `TestCase` arguments shows a wrong name until its method has run.
 - Before the first run of a `TestFixtureSource` class, its cases have no fixture. Running one runs it in every fixture, and the row does not say so.
+
+## Details area (#17)
+
+The user accepted this sketch on 2026-12-15, before the work started. It ships in two PRs. Part 1 has the details, stack links, output and the group summary in a fixed layout. Part 2 has the expected and actual difference, the splitter and the layout beside the tree.
+
+| State                                       | Owner                  | Others                                                       |
+| ------------------------------------------- | ---------------------- | ------------------------------------------------------------ |
+| A case's details over all target frameworks | Helper, `Tally`        | The first failure, otherwise the last result                 |
+| The cap of 100,000 characters per text      | Helper                 | Output keeps its end and says how much was cut               |
+| The latest details of each key              | `Session`, not `state` | `detailsOf(key)`                                             |
+| Which key the panel shows details of        | `Panel` in `main.ts`   | Posts them when asked, and again when that key gets a result |
+| The selected row                            | Panel, `App`           | A failed test in a group summary selects its row             |
+
+```ts
+interface Details {
+  message?: string; // shown as "Reason" when skipped
+  stackTrace?: string;
+  output?: string; // standard output
+  errors?: string; // standard error
+  info?: string; // the framework's additional info
+}
+// ResultEvent gets details?: Details, only when the status is not "running".
+type PanelMessage = ... | { kind: "details"; key: string } | { kind: "openFile"; file: string; line: number };
+type HostMessage = PanelState | { kind: "details"; key: string; details: Details | undefined };
+```
+
+- `PanelState` carries no details, because the host sends it every 100 ms and output can be long. Only the details of the selected row are ever in the page.
+- A test that is queued or running keeps showing its previous details.
+- A stack frame with `in <file>:line N` is a link. A file that is not there shows the same error as opening a source.
+- A class or a method with cases shows a summary: counts, not run, total duration and up to 50 failed tests.
+
+### Changes made during the work
+
+The user accepted these on 2026-12-15.
+
+- Clicking a frame whose file is missing shows the error that opening a source already shows, "Casetree could not open <file>: …", not a warning of its own. A separate check gave `main.ts` more functions than code-ratchet allows, for the same result.
+- Only classes, methods and cases are rows, so a summary is shown for a class or a method with cases. Namespaces and projects can be run but not selected.
+- Selecting a failure in a summary opens its section if it is closed.
+- `menuContextOf` moved from `main.ts` to `menu.ts` and got a test, to make room for the new messages under code-ratchet's function limit.
+- The reviewer found that details were posted at once while the state waits up to 100 ms, so new details briefly showed under the old status. The host now marks them changed when a finished result of the key arrives, and posts them right after the state in the same throttled post. A running result no longer posts them.
+
+### Limits
+
+- Message and stack trace keep their start when cut. Output, errors and additional info keep their end.
+- Only English stack traces have links, because the pattern is `at … in <file>:line N`. A build with `/_/` paths, such as one with `ContinuousIntegrationBuild`, gives links that show the error.
+- A summary counts finished results, like a section. A queued or running test counts with its previous result, or as not run.
+
+The other shape let the panel ask again when it saw in `PanelState` that the key was no longer pending. It was rejected because the throttle can merge "queued" and "done" of a fast test, so the panel would miss the change.
 
 ## Limits
 

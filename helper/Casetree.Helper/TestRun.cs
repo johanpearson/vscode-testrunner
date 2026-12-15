@@ -99,7 +99,7 @@ internal sealed class TestRun(
         {
             if (Reported(result.TestCase, done: true) is { } test && tallies.TryGetValue(test, out var tally))
             {
-                write(tally.Add(Status(result.Outcome), result.Duration.TotalMilliseconds));
+                write(tally.Add(Status(result.Outcome), result.Duration.TotalMilliseconds, ResultDetails.Of(result)));
             }
         }
 

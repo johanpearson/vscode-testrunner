@@ -264,6 +264,43 @@ public sealed class RunTests
     }
 
     [Fact]
+    public async Task Reports_the_details_of_each_result_over_every_target_framework()
+    {
+        using var folder = new TestFolder();
+        folder.AddRunnableProject("A", """
+            class Tests
+            {
+                [Test] public void Fails() { Console.WriteLine("out"); Console.Error.WriteLine("err"); Assert.That(1, Is.EqualTo(2)); }
+                [Test] public void Fails_on_old() => Fails_on(8);
+                [Test] public void Fails_on_new() => Fails_on(10);
+                [Test, Ignore("slow")] public void Skipped() { }
+                [Test] public void Talks() => Console.Write(new string('a', 150_000) + "end");
+
+                // The other framework passes later, whichever runs first.
+                private static void Fails_on(int version)
+                {
+                    if (Environment.Version.Major != version) { System.Threading.Thread.Sleep(2000); return; }
+                    Assert.Fail($"on {version}");
+                }
+            }
+            """, "net8.0;net10.0");
+
+        var details = (await folder.Run()).Where(e => e is { Kind: "result", Status: not "running" })
+            .GroupBy(e => e.Method!)
+            .ToDictionary(method => method.Key, method => method.Last().Details!);
+
+        Assert.Multiple(
+            () => Assert.Contains("Expected: 2", details["Fails"].Message),
+            () => Assert.Matches(@"Tests\.Fails\(\) in .*A\.cs:line \d+", details["Fails"].StackTrace),
+            () => Assert.Equal("out", details["Fails"].Output!.Trim()),
+            () => Assert.Equal("err", details["Fails"].Errors!.Trim()),
+            () => Assert.Contains("on 8", details["Fails_on_old"].Message),
+            () => Assert.Contains("on 10", details["Fails_on_new"].Message),
+            () => Assert.Equal("slow", details["Skipped"].Message),
+            () => Assert.Equal(["The first 50003 characters were cut.", new string('a', 99_997) + "end"], details["Talks"].Output!.Split('\n')));
+    }
+
+    [Fact]
     public async Task Runs_only_the_selected_methods()
     {
         using var helper = HelperProcess.Start();

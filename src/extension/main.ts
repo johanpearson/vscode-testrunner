@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import * as vscode from "vscode";
-import type { PanelMessage, PanelState, RunRequest } from "../shared/messages.js";
+import { resultKey } from "../shared/keys.js";
+import type { HostMessage, PanelMessage, PanelState, RunRequest } from "../shared/messages.js";
 import { type Helper, startHelper } from "./helper.js";
 import type { Edit, SourceLocation } from "./locations.js";
+import { type MenuContext, menuContextOf } from "./menu.js";
 import { pageHtml } from "./page.js";
 import { partsOf } from "./parts.js";
 import { Session } from "./session.js";
@@ -36,6 +38,8 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   private helper: Helper | undefined;
   private session: Session | undefined;
   private view: vscode.WebviewView | undefined;
+  private detailsKey: string | undefined;
+  private detailsChanged = false;
 
   constructor(private readonly extension: vscode.Uri) {}
 
@@ -69,6 +73,8 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       onEvent: (event) => {
         const command = session.receive(event);
         if (command) this.helper?.send(command);
+        if (event.kind === "result" && event.status !== "running")
+          this.detailsChanged ||= resultKey(event) === this.detailsKey;
         this.post();
       },
       onStopped: (message) => {
@@ -153,8 +159,23 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       case "open":
         return void this.openSource(message.key);
       default:
-        return this.request(message);
+        return this.ask(message);
     }
+  }
+
+  private ask(message: Exclude<PanelMessage, { kind: "ready" | "restart" | "trust" | "openFolder" | "open" }>): void {
+    if (message.kind === "openFile") return void showSource({ ...message, character: 0 });
+    if (message.kind !== "details") return this.request(message);
+    this.detailsKey = message.key;
+    this.postDetails();
+  }
+
+  private postDetails(): void {
+    this.detailsChanged = false;
+    const key = this.detailsKey;
+    if (key === undefined) return;
+    const message: HostMessage = { kind: "details", key, details: this.session?.detailsOf(key) };
+    void this.view?.webview.postMessage(message);
   }
 
   private show(state: PanelState): void {
@@ -162,8 +183,11 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     this.post();
   }
 
-  // Results can arrive faster than the panel can draw them.
-  private readonly post = throttle(() => void this.view?.webview.postMessage(this.state), 100);
+  // Results can arrive faster than the panel can draw them. New details follow the state they belong to.
+  private readonly post = throttle(() => {
+    void this.view?.webview.postMessage(this.state);
+    if (this.detailsChanged) this.postDetails();
+  }, 100);
 }
 
 const runRequests: Record<string, (context: MenuContext) => RunRequest | undefined> = {
@@ -174,24 +198,6 @@ const runRequests: Record<string, (context: MenuContext) => RunRequest | undefin
   repeatLast: () => ({ kind: "repeatLast" }),
   stop: () => ({ kind: "stop" }),
 };
-
-// What the row gives to a command from its context menu, see attributes.ts.
-interface MenuContext {
-  key?: string;
-  project?: string;
-  namespace?: string;
-  fullName?: string;
-}
-
-// VS Code gives a command any argument, so it is checked here.
-function menuContextOf(value: unknown): MenuContext {
-  if (typeof value !== "object" || value === null) return {};
-  const text = (key: string) => {
-    const field: unknown = Reflect.get(value, key);
-    return typeof field === "string" ? { [key]: field } : {};
-  };
-  return { ...text("key"), ...text("project"), ...text("namespace"), ...text("fullName") };
-}
 
 async function copyName(context: unknown): Promise<void> {
   const { fullName } = menuContextOf(context);

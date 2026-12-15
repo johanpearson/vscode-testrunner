@@ -28,7 +28,10 @@ internal sealed record HelperEvent(
     string? Method,
     string? Status,
     double Duration,
-    Case? Case);
+    Case? Case,
+    Details? Details);
+
+internal sealed record Details(string? Message, string? StackTrace, string? Output, string? Errors, string? Info);
 
 internal static class HelperEvents
 {

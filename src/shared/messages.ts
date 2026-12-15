@@ -22,6 +22,16 @@ export interface ResultEvent {
   case?: Case; // left out for a plain test
   status: "running" | Outcome;
   duration: number; // in milliseconds, all finished cases together
+  details?: Details; // only when the status is not "running"
+}
+
+// What a test reported, each text capped by the helper.
+export interface Details {
+  message?: string; // the reason when skipped
+  stackTrace?: string;
+  output?: string; // standard output
+  errors?: string; // standard error
+  info?: string; // the framework's additional info
 }
 
 export type RunPhase = "building" | "testing";
@@ -88,4 +98,16 @@ export type RunRequest =
   { kind: "run"; prefix: string } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
 
 export type PanelMessage =
-  { kind: "ready" | "restart" | "trust" | "openFolder" } | { kind: "open"; key: string } | RunRequest;
+  | { kind: "ready" | "restart" | "trust" | "openFolder" }
+  | { kind: "open"; key: string }
+  | { kind: "details"; key: string } // asks for the details of this key, now and after each of its results
+  | { kind: "openFile"; file: string; line: number } // line counts from zero
+  | RunRequest;
+
+export type HostMessage = PanelState | DetailsMessage;
+
+export interface DetailsMessage {
+  kind: "details";
+  key: string;
+  details: Details | undefined;
+}

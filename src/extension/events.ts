@@ -1,4 +1,12 @@
-import type { HelperEvent, ResultEvent, RunPhase, TestClass, TestMethod, TestProject } from "../shared/messages.js";
+import type {
+  Details,
+  HelperEvent,
+  ResultEvent,
+  RunPhase,
+  TestClass,
+  TestMethod,
+  TestProject,
+} from "../shared/messages.js";
 
 interface Shape<T> {
   texts: (keyof T & string)[];
@@ -22,7 +30,8 @@ const isEvent: Record<HelperEvent["kind"], (event: Record<string, unknown>) => b
     ["path", "className", "method"].every((name) => isText(event[name])) &&
     statuses.includes(event["status"]) &&
     isNumber(event["duration"]) &&
-    (event["case"] === undefined || isCase(event["case"])),
+    optional(event["case"], isCase) &&
+    optional(event["details"], isDetails),
   runProblem: (event) => isText(event["message"]),
   finished: () => true,
 };
@@ -65,6 +74,12 @@ function isTestLocation(value: unknown): boolean {
     optional(test, isCase) &&
     optional(dataSource, (value) => value === true)
   );
+}
+
+const detailTexts = ["message", "stackTrace", "output", "errors", "info"] satisfies (keyof Details)[];
+
+function isDetails(value: unknown): boolean {
+  return isRecord(value) && detailTexts.every((name) => optional(value[name], isText));
 }
 
 function isCase(value: unknown): boolean {

@@ -6,13 +6,20 @@ internal sealed class Tally(FoundCase test, int cases)
     private readonly HashSet<TestStatus> seen = [];
     private int remaining = cases;
     private double duration;
+    private Details? details;
 
     public bool Started => seen.Count > 0;
 
     public bool Incomplete => remaining > 0;
 
-    public ResultEvent Add(TestStatus status, double milliseconds)
+    /// <summary>Keeps the details of the first failure, or else of the latest result.</summary>
+    public ResultEvent Add(TestStatus status, double milliseconds, Details? reported)
     {
+        if (!seen.Contains(TestStatus.Failed))
+        {
+            details = reported;
+        }
+
         seen.Add(status);
         duration += milliseconds;
         remaining--;
@@ -20,8 +27,11 @@ internal sealed class Tally(FoundCase test, int cases)
     }
 
     /// <param name="complete">Whether no more cases will run.</param>
-    public ResultEvent Result(bool complete) =>
-        new(test.Method.Path, test.Method.ClassName, test.Method.Name, Status(complete), duration, test.Case);
+    public ResultEvent Result(bool complete)
+    {
+        var status = Status(complete);
+        return new(test.Method.Path, test.Method.ClassName, test.Method.Name, status, duration, test.Case, status == TestStatus.Running ? null : details);
+    }
 
     private TestStatus Status(bool complete)
     {
