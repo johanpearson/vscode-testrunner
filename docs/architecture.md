@@ -508,7 +508,8 @@ sequenceDiagram
 
 ### Rules
 
-- A debug run runs one project at a time (`MaxCpuCount` 1), and only the newest target framework of each project. The helper reads it from `tfm` in the assembly's `.runtimeconfig.json`.
+- A debug run runs one project at a time (`MaxCpuCount` 1), and only the newest target framework of each project. The helper reads it from `tfm` in the assembly's `.runtimeconfig.json`. A config without `tfm` still starts, so it counts as the oldest.
+- The helper names the project of an `attach` event by comparing `AttachDebuggerInfo.Sources` with the project's assemblies. The two never differ in case or slashes, because VSTest passes on the paths that the helper gave it for discovery.
 - VSTest starts the test process itself and calls `AttachDebuggerToProcess`. No test runs until the helper returns.
 - When the attach fails, the run problem is "The debugger could not attach: " and VS Code's message. VSTest then runs that project's tests without the debugger.
 - VS Code's Stop on an attach session only detaches, and the tests would go on. On `debugEnded` the helper therefore stops the run if that test process is still alive. If it has exited, the session ended because its project finished, and the run goes on. The command names the process, because the next project's process can already wait for the debugger when the previous session ends.
@@ -538,6 +539,11 @@ Measured on Windows with VSTest 18.13, C# extension 11.10.7 without C# Dev Kit, 
 - After a failed attach, the tests run without the debugger, instead of the project being aborted. VSTest does this by itself when the launcher returns false, and aborting would need extra code and hide a "Test host process crashed" message. Accepted by the user.
 - The attach event's field is `projectName`, because `project` is a whole project in other events.
 - `startHelper` gives `attach` events to an optional `debugger` object, and `onEvent` gets every other event, typed `SessionEvent`. The sketch routed them in `main.ts`, but that branch put `load` over code-ratchet's complexity limit.
+
+### Limits
+
+- A debug session of your own that is named "Casetree: …" and attaches to a process by its ID is taken for one of Casetree's. When it ends while that process still runs, the helper stops the current Casetree run.
+- With several projects, each has its own debug session. Between two projects the sidebar shows Casetree for a moment, until the next session starts.
 
 ### The shape we did not choose
 
