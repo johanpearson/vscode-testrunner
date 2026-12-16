@@ -10,7 +10,7 @@ export class Debugger implements vscode.Disposable {
   private readonly ended: vscode.Disposable;
 
   // The panel's helper changes when the folder is opened again.
-  constructor(private readonly panel: { readonly helper: Helper | undefined }) {
+  constructor(private readonly panel: { readonly helper: Helper | undefined; readonly output: vscode.OutputChannel }) {
     this.ended = vscode.debug.onDidTerminateDebugSession(({ name, configuration }) => {
       const processId: unknown = configuration["processId"];
       if (!name.startsWith(prefix) || typeof processId !== "number") return;
@@ -29,6 +29,8 @@ export class Debugger implements vscode.Disposable {
       processId,
       internalConsoleOptions: "neverOpen",
     };
+    // The Casetree output shows in place of the Debug Console. A normal run never opens it by itself.
+    this.panel.output.show(true);
     void vscode.debug
       .startDebugging(undefined, configuration)
       .then(

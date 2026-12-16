@@ -28,15 +28,28 @@ export function RowView({ row, id, selected, act, run }: RowProps) {
     >
       {content}
       {/* The list is one stop for the Tab key, so these buttons are for the mouse. Run Tests and Debug Tests do the same. */}
-      <IconButton icon="run" label="Run" focusable={false} onClick={() => run({ kind: "run", prefix: row.key })} />
+      <IconButton
+        icon="run"
+        label="Run"
+        focusable={false}
+        onClick={start(act, run, { kind: "run", prefix: row.key })}
+      />
       <IconButton
         icon="debug"
         label="Debug"
         focusable={false}
-        onClick={() => run({ kind: "run", prefix: row.key, debug: true })}
+        onClick={start(act, run, { kind: "run", prefix: row.key, debug: true })}
       />
     </div>
   );
+}
+
+// A button selects its row too, so that the details show what ran.
+function start(act: RowProps["act"], run: RowProps["run"], request: RunAction) {
+  return () => {
+    act({ kind: "select", key: request.prefix });
+    run(request);
+  };
 }
 
 // A click on a section's chevron opens or closes it. Anywhere else it only selects the row.

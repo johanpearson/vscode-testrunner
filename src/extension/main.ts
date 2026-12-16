@@ -48,7 +48,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 
   constructor(
     private readonly extension: vscode.Uri,
-    private readonly output: vscode.OutputChannel,
+    readonly output: vscode.OutputChannel, // the debugger shows it
   ) {}
 
   resolveWebviewView(view: vscode.WebviewView): void {
