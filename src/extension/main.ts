@@ -4,6 +4,7 @@ import { resultKey } from "../shared/keys.js";
 import type { HostMessage, PanelMessage, PanelState, RunAction, RunRequest, SessionEvent } from "../shared/messages.js";
 import { Debugger } from "./debugger.js";
 import { editorParts, showSource } from "./editor.js";
+import { markers } from "./marking.js";
 import { type Helper, startHelper } from "./helper.js";
 import { type MenuContext, menuContextOf } from "./menu.js";
 import { pageHtml } from "./page.js";
@@ -21,21 +22,19 @@ export interface CasetreeApi {
 
 export function activate(context: vscode.ExtensionContext): CasetreeApi {
   const output = vscode.window.createOutputChannel("Casetree");
-  const lenses = new vscode.EventEmitter<void>();
-  const panel = new Panel(context.extensionUri, output, lenses);
+  const changed = new vscode.EventEmitter<void>();
+  const panel = new Panel(context.extensionUri, output, changed);
   context.subscriptions.push(
     output,
-    lenses,
+    changed,
     panel,
     panel.debugger,
     ...panel.commands(),
-    ...editorParts(panel, lenses.event),
+    ...editorParts(panel, changed.event),
+    ...markers(panel, changed.event),
     vscode.window.registerWebviewViewProvider("casetree.panel", panel),
     vscode.workspace.onDidGrantWorkspaceTrust(() => panel.load()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => panel.load()),
-    vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) =>
-      panel.session?.locations.edit(document.uri.fsPath, contentChanges),
-    ),
   );
   // Casetree starts with its panel, a command or the first C# file. The editor's links need the tests in each case.
   panel.load();
@@ -62,7 +61,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   constructor(
     private readonly extension: vscode.Uri,
     readonly output: vscode.OutputChannel, // the debugger shows it
-    private readonly lenses: vscode.EventEmitter<void>,
+    private readonly changed: vscode.EventEmitter<void>, // the editor draws the state too
   ) {}
 
   resolveWebviewView(view: vscode.WebviewView): void {
@@ -108,7 +107,6 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   private received(session: Session, event: SessionEvent): void {
     const command = session.receive(event);
     if (command) this.helper?.send(command);
-    if (event.kind !== "result") this.lenses.fire();
     if (event.kind === "result" && event.status !== "running")
       this.detailsChanged ||= resultKey(event) === this.detailsKey;
     this.post();
@@ -223,6 +221,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   // Results can arrive faster than the panel can draw them. New details follow the state they belong to.
   private readonly post = throttle(() => {
     void this.view?.webview.postMessage(this.state);
+    this.changed.fire();
     if (this.detailsChanged) this.postDetails();
   }, 100);
 }

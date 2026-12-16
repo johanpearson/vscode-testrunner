@@ -14,12 +14,12 @@ flowchart LR
 
 ## Who owns what
 
-| State                                       | Owner          | Others                                                                            |
-| ------------------------------------------- | -------------- | --------------------------------------------------------------------------------- |
-| Which tests exist                           | Helper         | The host keeps the latest copy of each project                                    |
-| What the panel shows, errors included       | Extension host | The panel gets the whole `PanelState` and never changes it                        |
-| Selected row, collapsed sections, scrolling | Panel          | Nobody else knows                                                                 |
-| The `vscode` API, the helper process        | Extension host | Only `main.ts`, `debugger.ts` and `editor.ts` in `src/extension/` import `vscode` |
+| State                                       | Owner          | Others                                                                                          |
+| ------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------- |
+| Which tests exist                           | Helper         | The host keeps the latest copy of each project                                                  |
+| What the panel shows, errors included       | Extension host | The panel gets the whole `PanelState` and never changes it                                      |
+| Selected row, collapsed sections, scrolling | Panel          | Nobody else knows                                                                               |
+| The `vscode` API, the helper process        | Extension host | Only `main.ts`, `debugger.ts`, `editor.ts` and `marking.ts` in `src/extension/` import `vscode` |
 
 VS Code destroys a hidden webview. The panel therefore sends `ready` when it starts, and the host answers with the current `PanelState`.
 
@@ -46,11 +46,17 @@ src/
 ├── shared/
 │   ├── messages.ts         # the types above
 │   ├── keys.ts             # the only code that builds a key
+│   ├── status.ts           # Status, and the status of a method from its cases
+│   ├── icons.ts            # the shape of each status, for the panel and the gutter
+│   ├── stack.ts            # framesOf, the file and line of each stack frame
+│   ├── duration.ts         # formatDuration
 │   └── plain.ts            # methods without cases, for tests
 ├── extension/
 │   ├── main.ts             # activate, webview, trust; imports vscode
 │   ├── debugger.ts         # attaches the C# debugger; imports vscode
 │   ├── editor.ts           # the links above tests, the commands at the cursor, Go to Data Source; imports vscode
+│   ├── marking.ts          # draws the status icons and failure messages; imports vscode
+│   ├── marks.ts            # marksOf, the icons and failures of one file
 │   ├── page.ts             # the HTML page and its content security policy
 │   ├── helper.ts           # starts the process, splits lines, explains why it stopped
 │   ├── events.ts           # parseHelperEvent
@@ -66,9 +72,7 @@ src/
     ├── notice.ts           # noticeOf, what to say when there is nothing to list
     ├── rows.ts             # rowsOf
     ├── attributes.ts       # what a screen reader says about a row, and its context menu
-    ├── duration.ts         # formatDuration
     ├── details.ts          # detailsSections, the texts of a result in order
-    ├── stack.ts            # framesOf, the file and line of each stack frame
     ├── summary.ts          # summaryOf, the counts and failures of a class or method
     └── move.ts             # move, what a key does
 smoke/                      # starts a real VS Code on the sample solution
@@ -558,28 +562,39 @@ The host would decide that the end of the debug session means Stop, by checking 
 
 The agreed scope is in the comment on #16: https://github.com/johanpearson/vscode-testrunner/issues/16#issuecomment-7766516566. Part 1 adds the Run and Debug links above each class and method and the commands at the cursor. Part 2 adds the status icons and the failure messages.
 
-| State                                      | Owner       | Others                                                             |
-| ------------------------------------------ | ----------- | ------------------------------------------------------------------ |
-| Where each declaration starts and ends     | Helper      | Sends it as `extents` on each class and method location            |
-| Where it is now, after edits in VS Code    | `Locations` | Moves the extents along with the names                             |
-| Which keys a link or the cursor stands for | `Locations` | `places(file)` for the links, `at(file, position)` for the cursor  |
-| The links and the commands at the cursor   | `editor.ts` | Gets the session, `request` and `reveal` from the panel host       |
-| The selected row                           | Panel       | `reveal` only asks it to select a key, now or when it says `ready` |
+| State                                      | Owner        | Others                                                             |
+| ------------------------------------------ | ------------ | ------------------------------------------------------------------ |
+| Where each declaration starts and ends     | Helper       | Sends it as `extents` on each class and method location            |
+| Where it is now, after edits in VS Code    | `Locations`  | Moves the extents along with the names                             |
+| Which keys a link or the cursor stands for | `Locations`  | `places(file)` for the links, `at(file, position)` for the cursor  |
+| The links and the commands at the cursor   | `editor.ts`  | Gets the session, `request` and `reveal` from the panel host       |
+| The selected row                           | Panel        | `reveal` only asks it to select a key, now or when it says `ready` |
+| Whether a result is outdated               | `Session`    | Counts when each result arrived and each file was last edited      |
+| The icons and failures of a file           | `marks.ts`   | `marksOf(session, file)`, a plain function                         |
+| The decorations                            | `marking.ts` | Draws `marksOf` in each visible C# editor                          |
 
 - An extent is a whole declaration, attributes included. A partial class has one for each part, and its parts can be in other files. Cases and data sources have none.
 - Several tests can come from one place: an inherited method in each derived class. A link and the cursor run all of them, so a run request has a list of key prefixes. "Show Test in Panel" shows the first.
 - At the cursor, the innermost declaration wins. That is the method in a class, and the nested class in its outer class. On a case attribute it is the method.
 - Casetree starts when a C# file is opened, and loads the tests then, so the links appear without the panel. It also starts with its panel or a command, which load them too.
-- The links refresh when a `project` event arrives. VS Code asks again by itself after an edit.
+- The links, icons and failures are drawn again each time the panel's state is sent, at most every 100 ms. After an edit, VS Code asks for the links again by itself, and the edited editor is drawn again.
+- A class, method or inline case shows the status of all its tests, with the panel's rule from `shared/status.ts`. Several tests at one place, such as an inherited method, show one status together.
+- A result is outdated when its file was edited after it arrived. Its icon is dimmed, its hover says so and its failure is hidden, until the test runs again. A queued or running test is not outdated. A test that never ran has no result, so its icon is not dimmed.
+- A failure is shown in the file of its method only, at the top stack frame in that file. Without one, such as for a failure in a helper in another file, it is shown at the method. Several failures on one line show the first message and how many more.
+- The status shows when hovering over the name, because VS Code shows an extension's hover over text only, not over a gutter icon.
+- A gutter icon is an image, so it has VS Code's default test colors for light and dark themes, and does not follow a custom or high contrast theme. Its shape tells the status without color.
+- The running icon turns, as in the panel. The scope asked for a static icon, but the user wanted to see which test runs after trying it. An image cannot use CSS, so the SVG animates itself.
+- `marksOf` looks only at the classes with a place in the file. With 10,000 tests and 100 in the file it took 7 ms, against 145 ms when it looked at every test.
 - Casetree registers no test controller, so its tests never appear in VS Code's Testing view.
 
 The other shape sent one run for each key of a place. It was rejected because an inherited method would build and run once for each derived class, and the panel's buttons would still work differently from the links.
 
 Limits:
 
-- Tests added after the folder was loaded get no links until #11.
+- Tests added after the folder was loaded get no links or icons until #11.
 - A partial class has its links above its first part only. The commands at the cursor work in every part.
-- The links are always on until #21 adds a setting.
+- The links and icons are always on until #21 adds a setting.
+- Every edit of a file dims all its icons, also of tests the edit did not touch, until #11. Failure lines are not moved by edits, because an edit hides them. #11 must move them if it narrows the dimming.
 - Nothing checks automatically that the Testing view stays empty, because VS Code's API does not list the test controllers of other extensions.
 
 ## Limits

@@ -1,8 +1,8 @@
 import { caseKey, classKey, fullName, methodKey, namespaceKey, prefixesOf, projectKey } from "../shared/keys.js";
 import { classTitle } from "../shared/title.js";
 import type { Case, Outcome, TestClass, TestMethod, TestProject, TestsState } from "../shared/messages.js";
+import { combined, outcomeOrder, type Status } from "../shared/status.js";
 
-export type Status = "notRun" | "queued" | "running" | Outcome;
 export type Counts = Record<"total" | Outcome, number>;
 
 export interface SectionRow {
@@ -44,10 +44,6 @@ interface Place {
   project: TestProject;
   testClass: TestClass;
 }
-
-// The first status in this list that a case has is the status of its method.
-const outcomeOrder: Outcome[] = ["failed", "passed", "skipped"];
-const precedence: Status[] = ["running", "queued", ...outcomeOrder];
 
 export function rowsOf(tests: Tests, collapsed: ReadonlySet<string>): Row[] {
   const sources = new Set(tests.dataSources);
@@ -143,10 +139,6 @@ function fixtureName(testClass: TestClass, { fixture = "" }: Case): string {
 function resultOf({ results, pending }: Tests, key: string): { status: Status; duration?: number } {
   const { status = "notRun", ...result } = results[key] ?? {};
   return { ...result, status: pending[key] ?? status };
-}
-
-function combined(statuses: Status[]): Status {
-  return precedence.find((status) => statuses.includes(status)) ?? "notRun";
 }
 
 function countsOf(outcomes: (Outcome | undefined)[]): Counts {

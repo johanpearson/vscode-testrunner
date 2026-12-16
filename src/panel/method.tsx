@@ -1,5 +1,5 @@
 import { togetherText } from "./attributes.js";
-import { formatDuration } from "./duration.js";
+import { formatDuration } from "../shared/duration.js";
 import { Icon } from "./icon.js";
 import type { CaseRow, MethodRow } from "./rows.js";
 

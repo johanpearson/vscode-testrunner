@@ -10,7 +10,7 @@ import type {
   TestProject,
   TestsState,
 } from "../shared/messages.js";
-import { Locations } from "./locations.js";
+import { type Edit, Locations, normalized } from "./locations.js";
 import { select, testKeys } from "./select.js";
 
 // A request that says which tests to run.
@@ -45,9 +45,24 @@ export class Session {
   private lastDebug = false;
   // Not in the state, because the state is sent to the panel every 100 ms and output can be long.
   private readonly details = new Map<string, Details>();
+  // When each result arrived and each file was last edited, counted in events.
+  private clock = 0;
+  private readonly resultAt = new Map<string, number>();
+  private readonly editedAt = new Map<string, number>();
 
   detailsOf(key: string): Details | undefined {
     return this.details.get(key);
+  }
+
+  edit(file: string, edits: readonly Edit[]): void {
+    this.locations.edit(file, edits);
+    this.editedAt.set(normalized(file), ++this.clock);
+  }
+
+  // A result is outdated when its file was edited after it arrived, until the test runs again.
+  outdated(key: string): boolean {
+    const file = this.locations.get(key)?.file;
+    return file !== undefined && (this.editedAt.get(file) ?? 0) > (this.resultAt.get(key) ?? Infinity);
   }
 
   receive(event: SessionEvent): HelperCommand | undefined {
@@ -163,6 +178,7 @@ export class Session {
     }
     Reflect.deleteProperty(state.pending, key);
     state.results[key] = { status, duration };
+    this.resultAt.set(key, ++this.clock);
     if (state.run && status === "failed") state.run.failed = true;
   }
 }

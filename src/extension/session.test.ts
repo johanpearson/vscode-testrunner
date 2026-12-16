@@ -345,4 +345,24 @@ describe("Session", () => {
     session.receive(projectEvent(a, [{ className: "Shop.Orders", method: "One", ...location }]));
     expect(session.locations.get(one)).toEqual(location);
   });
+
+  const edited = (file: string) => ({ kind: "edit", file }) as const;
+  const located = projectEvent(a, [{ className: "Shop.Orders", method: "One", file: "a.cs", line: 1, character: 0 }]);
+  it.each<[string, (SessionEvent | ReturnType<typeof edited>)[], boolean]>([
+    ["a result as current", [result("One", "passed")], false],
+    ["a result as outdated after an edit of its file", [result("One", "passed"), edited("a.cs")], true],
+    ["a newer result as current", [result("One", "passed"), edited("a.cs"), result("One", "failed")], false],
+    ["a result as current after an edit of another file", [result("One", "passed"), edited("b.cs")], false],
+    ["a test without a result as current", [edited("a.cs")], false],
+  ])("sees %s", (_, inputs, expected) => {
+    const session = new Session();
+    session.receive(located);
+    for (const input of inputs)
+      if (input.kind === "edit")
+        session.edit(input.file, [
+          { range: { start: { line: 9, character: 0 }, end: { line: 9, character: 0 } }, text: "x" },
+        ]);
+      else session.receive(input);
+    expect(session.outdated(one)).toBe(expected);
+  });
 });

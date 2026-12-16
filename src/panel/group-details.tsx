@@ -1,4 +1,4 @@
-import { formatDuration } from "./duration.js";
+import { formatDuration } from "../shared/duration.js";
 import { arcsOf } from "./ring.js";
 import { Ring } from "./ring-view.js";
 import type { Summary } from "./summary.js";
