@@ -170,7 +170,7 @@ export class Session {
 // A new kind of request must say here which tests it runs. Repeat last includes cases a method got since.
 function wantedBy(request: TestRequest, results: TestsState["results"], lastRunKeys: Set<string>) {
   const wanted: Record<TestRequest["kind"], (key: string) => boolean> = {
-    run: (key) => "prefix" in request && key.startsWith(request.prefix),
+    run: (key) => "prefixes" in request && request.prefixes.some((prefix) => key.startsWith(prefix)),
     rerunFailed: (key) => results[key]?.status === "failed",
     repeatLast: (key) => prefixesOf(key).some((prefix) => lastRunKeys.has(prefix)),
   };

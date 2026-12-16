@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import * as vscode from "vscode";
 import { resultKey } from "../shared/keys.js";
-import type { HostMessage, PanelMessage, PanelState, RunAction, RunRequest } from "../shared/messages.js";
+import type { HostMessage, PanelMessage, PanelState, RunAction, RunRequest, SessionEvent } from "../shared/messages.js";
 import { Debugger } from "./debugger.js";
+import { editorParts, showSource } from "./editor.js";
 import { type Helper, startHelper } from "./helper.js";
-import type { Edit, SourceLocation } from "./locations.js";
 import { type MenuContext, menuContextOf } from "./menu.js";
 import { pageHtml } from "./page.js";
 import { partsOf } from "./parts.js";
@@ -21,19 +21,24 @@ export interface CasetreeApi {
 
 export function activate(context: vscode.ExtensionContext): CasetreeApi {
   const output = vscode.window.createOutputChannel("Casetree");
-  const panel = new Panel(context.extensionUri, output);
+  const lenses = new vscode.EventEmitter<void>();
+  const panel = new Panel(context.extensionUri, output, lenses);
   context.subscriptions.push(
     output,
+    lenses,
     panel,
     panel.debugger,
     ...panel.commands(),
+    ...editorParts(panel, lenses.event),
     vscode.window.registerWebviewViewProvider("casetree.panel", panel),
     vscode.workspace.onDidGrantWorkspaceTrust(() => panel.load()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => panel.load()),
     vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) =>
-      panel.edited(document.uri.fsPath, contentChanges),
+      panel.session?.locations.edit(document.uri.fsPath, contentChanges),
     ),
   );
+  // Casetree starts with its panel, a command or the first C# file. The editor's links need the tests in each case.
+  panel.load();
   return {
     state: () => panel.state,
     panelShown: () => panel.shown,
@@ -47,19 +52,24 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   shown = false;
   readonly debugger = new Debugger(this);
   helper: Helper | undefined; // the debugger answers through it
-  private session: Session | undefined;
+  session: Session | undefined; // the editor reads its locations
   private view: vscode.WebviewView | undefined;
   private detailsKey: string | undefined;
   private detailsChanged = false;
+  private ready = false; // the panel's script listens
+  private revealed: string | undefined; // the key to select when the panel is ready
 
   constructor(
     private readonly extension: vscode.Uri,
     readonly output: vscode.OutputChannel, // the debugger shows it
+    private readonly lenses: vscode.EventEmitter<void>,
   ) {}
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
     view.onDidDispose(() => (this.view = undefined));
+    // A hidden panel loses its script, and says ready again when it is shown.
+    view.onDidChangeVisibility(() => (this.ready &&= view.visible));
     const dist = vscode.Uri.joinPath(this.extension, "dist");
     view.webview.options = { enableScripts: true, localResourceRoots: [dist] };
     view.webview.onDidReceiveMessage((message: PanelMessage) => this.receive(message));
@@ -84,13 +94,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     this.show(session.state);
     this.helper = startHelper({
       command: ["dotnet", vscode.Uri.joinPath(this.extension, "dist", "helper", "Casetree.Helper.dll").fsPath],
-      onEvent: (event) => {
-        const command = session.receive(event);
-        if (command) this.helper?.send(command);
-        if (event.kind === "result" && event.status !== "running")
-          this.detailsChanged ||= resultKey(event) === this.detailsKey;
-        this.post();
-      },
+      onEvent: (event) => this.received(session, event),
       log: this.output,
       debugger: this.debugger,
       onStopped: (message) => {
@@ -101,14 +105,19 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     this.helper.send({ kind: "open", folder: folder.uri.fsPath });
   }
 
+  private received(session: Session, event: SessionEvent): void {
+    const command = session.receive(event);
+    if (command) this.helper?.send(command);
+    if (event.kind !== "result") this.lenses.fire();
+    if (event.kind === "result" && event.status !== "running")
+      this.detailsChanged ||= resultKey(event) === this.detailsKey;
+    this.post();
+  }
+
   dispose(): void {
     this.helper?.dispose();
     this.helper = undefined;
     this.session = undefined;
-  }
-
-  edited(file: string, edits: readonly Edit[]): void {
-    this.session?.locations.edit(file, edits);
   }
 
   async openSource(key: string): Promise<void> {
@@ -116,10 +125,11 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     if (location) await showSource(location);
   }
 
-  private async goToDataSource(context: unknown): Promise<void> {
-    const { key } = menuContextOf(context);
-    const location = key === undefined ? undefined : this.session?.locations.dataSource(key);
-    if (location) await showSource(location);
+  // The panel owns the selection, so the host only asks it to select a key, now or when it is ready.
+  async reveal(key: string): Promise<void> {
+    this.revealed = this.ready ? undefined : key;
+    if (this.ready) void this.view?.webview.postMessage({ kind: "select", key } satisfies HostMessage);
+    await vscode.commands.executeCommand("casetree.panel.focus");
   }
 
   commands(): vscode.Disposable[] {
@@ -137,7 +147,6 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
         ),
       ),
       vscode.commands.registerCommand("casetree.copyName", copyName),
-      vscode.commands.registerCommand("casetree.goToDataSource", (context: unknown) => this.goToDataSource(context)),
     ];
   }
 
@@ -148,7 +157,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       placeHolder: `Select a project, namespace, class or test to ${request.debug ? "debug" : "run"}`,
       matchOnDescription: true,
     });
-    if (part) await this.request({ ...request, prefix: part.prefix });
+    if (part) await this.request({ ...request, prefixes: [part.prefix] });
   }
 
   async request(request: RunRequest): Promise<void> {
@@ -168,8 +177,10 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   private receive(message: PanelMessage): void {
     switch (message.kind) {
       case "ready":
-        this.shown = true;
-        return this.show(this.state);
+        this.shown = this.ready = true;
+        this.show(this.state);
+        if (this.revealed !== undefined) void this.reveal(this.revealed);
+        return;
       case "restart":
         return this.load();
       case "trust":
@@ -217,12 +228,12 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 }
 
 const picks: Record<string, RunAction> = {
-  run: { kind: "run", prefix: "" },
-  debug: { kind: "run", prefix: "", debug: true },
+  run: { kind: "run", prefixes: [""] },
+  debug: { kind: "run", prefixes: [""], debug: true },
 };
 
 const runRequests: Record<string, (context: MenuContext) => RunRequest | undefined> = {
-  runAll: () => ({ kind: "run", prefix: "" }),
+  runAll: () => ({ kind: "run", prefixes: [""] }),
   runNamespace: ({ namespace }) => prefixRequest(namespace),
   runProject: ({ project }) => prefixRequest(project),
   rerunFailed: () => ({ kind: "rerunFailed" }),
@@ -236,15 +247,5 @@ async function copyName(context: unknown): Promise<void> {
 }
 
 function prefixRequest(prefix: string | undefined): RunRequest | undefined {
-  return prefix === undefined ? undefined : { kind: "run", prefix };
-}
-
-async function showSource({ file, line, character }: SourceLocation): Promise<void> {
-  const position = new vscode.Position(line, character);
-  const selection = new vscode.Range(position, position);
-  await vscode.window
-    .showTextDocument(vscode.Uri.file(file), { selection })
-    .then(undefined, (error: unknown) =>
-      vscode.window.showErrorMessage(`Casetree could not open ${file}: ${String(error)}`),
-    );
+  return prefix === undefined ? undefined : { kind: "run", prefixes: [prefix] };
 }

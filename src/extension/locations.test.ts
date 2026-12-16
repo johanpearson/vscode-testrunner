@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { TestLocation } from "../shared/messages.js";
 import { type Edit, Locations } from "./locations.js";
 
 const file = "c:\\shop\\Tests.cs";
@@ -94,6 +95,68 @@ describe("Locations", () => {
         ["a.csproj|Shop.Tests|", fed, `${fed}|x|`],
         { file, ...at(21, 4) },
       ]);
+    });
+  });
+  describe("declarations", () => {
+    const part = "c:\\shop\\Tests.Part.cs";
+    const span = (from: [number, number], to: [number, number], inFile = file) => ({
+      file: inFile,
+      start: at(...from),
+      end: at(...to),
+    });
+    const declared = (
+      className: string,
+      method: string | undefined,
+      name: [number, number],
+      ...extents: ReturnType<typeof span>[]
+    ): TestLocation => ({
+      className,
+      ...(method === undefined ? {} : { method }),
+      file,
+      ...at(...name),
+      extents,
+    });
+    const works = span([4, 4], [6, 5]);
+    const withDeclarations = () => {
+      const locations = new Locations();
+      locations.replace("a.csproj", [
+        declared("Shop.Tests", undefined, [1, 13], span([0, 0], [20, 1]), span([0, 0], [3, 1], part)),
+        declared("Shop.Tests", "Works", [5, 16], works),
+        { className: "Shop.Tests", method: "Works", case: { name: "Works(1)" }, file, line: 4, character: 5 },
+        declared("Shop.Tests+Inner", undefined, [10, 17], span([9, 4], [15, 5])),
+        declared("Shop.Tests+Inner", "Deep", [12, 20], span([11, 8], [13, 9])),
+        declared("Shop.Other", "Works", [5, 16], works),
+      ]);
+      return locations;
+    };
+    const tests = "a.csproj|Shop.Tests|";
+    const worksKeys = [`${tests}Works|`, "a.csproj|Shop.Other|Works|"];
+
+    it.each([
+      ["a method from its attribute", file, at(4, 6), worksKeys],
+      ["a method from its body, with every class that inherits it", file, at(6, 0), worksKeys],
+      ["a class between its methods", file, at(8, 0), [tests]],
+      ["the innermost method of a nested class", file, at(12, 25), ["a.csproj|Shop.Tests+Inner|Deep|"]],
+      ["a nested class outside its methods", file, at(14, 0), ["a.csproj|Shop.Tests+Inner|"]],
+      ["a class from a part in another file", part, at(2, 0), [tests]],
+      ["nothing after the class", file, at(25, 0), []],
+    ])("finds %s", (_, inFile, position, expected) => {
+      expect(withDeclarations().at(inFile, position)).toEqual(expected);
+    });
+
+    it("lists the class and method names of a file with the keys declared there", () => {
+      expect(withDeclarations().places(file)).toEqual([
+        { ...at(1, 13), keys: [tests] },
+        { ...at(5, 16), keys: worksKeys },
+        { ...at(10, 17), keys: ["a.csproj|Shop.Tests+Inner|"] },
+        { ...at(12, 20), keys: ["a.csproj|Shop.Tests+Inner|Deep|"] },
+      ]);
+    });
+
+    it("moves declarations with edits", () => {
+      const locations = withDeclarations();
+      locations.edit(file, [edit([0, 0], [0, 0], "\n")]);
+      expect([locations.at(file, at(7, 0)), locations.at(file, at(4, 4))]).toEqual([worksKeys, [tests]]);
     });
   });
 });

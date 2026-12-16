@@ -10,7 +10,7 @@ export function Toolbar({ state, send }: { state: TestsState; send: Send }) {
   const failed = Object.values(results).some(({ status }) => status === "failed");
   return (
     <div class="toolbar">
-      <IconButton icon="runAll" label="Run all tests" onClick={() => send({ kind: "run", prefix: "" })} />
+      <IconButton icon="runAll" label="Run all tests" onClick={() => send({ kind: "run", prefixes: [""] })} />
       <IconButton
         icon="rerunFailed"
         label="Rerun failed tests"

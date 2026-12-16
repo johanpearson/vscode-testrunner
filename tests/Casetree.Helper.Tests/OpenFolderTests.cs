@@ -55,14 +55,14 @@ public sealed class OpenFolderTests
 
     private static Dictionary<string, string> Located(HelperEvent project, bool dataSource) => project.Locations!
         .Where(location => location.DataSource == dataSource)
-        .ToDictionary(
-            location => (location.Method, location.Case) switch
-            {
-                (null, _) => location.ClassName,
-                (var method, null) => $"{location.ClassName}.{method}",
-                (var method, var test) => $"{location.ClassName}.{method} {test.Name}",
-            },
-            location => $"{Path.GetFileName(location.File)}:{location.Line + 1}");
+        .ToDictionary(Name, location => $"{Path.GetFileName(location.File)}:{location.Line + 1}");
+
+    private static string Name(TestLocation location) => (location.Method, location.Case) switch
+    {
+        (null, _) => location.ClassName,
+        (var method, null) => $"{location.ClassName}.{method}",
+        (var method, var test) => $"{location.ClassName}.{method} {test.Name}",
+    };
 
     [Fact]
     public async Task Reads_inline_cases_with_the_names_NUnit_gives_them()
@@ -103,6 +103,45 @@ public sealed class OpenFolderTests
             ["Shop.Box.Works", "Shop.Box<T>.Works", "Shop.Orders.Inherited", "Shop.Orders.Own", "Shop.Orders.Second", "Shop.Outer+Inner.Custom"],
             Methods(events[0].Project!));
         Assert.Empty(Directory.GetFiles(folder.Path, "A.dll", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task Gives_each_class_and_method_the_lines_of_every_declaration_with_its_attributes()
+    {
+        using var folder = new TestFolder();
+        folder.AddProject("A", """
+            namespace Shop;
+            public abstract class Rules
+            {
+                [Test]
+                public void Inherited() { }
+            }
+            public partial class Orders : Rules
+            {
+                [TestCase(1)]
+                [TestCase(2)]
+                public void Own(int x)
+                {
+                }
+            }
+            public partial class Orders { [Test] public void Second() { } }
+            public class Outer { public class Inner { [Test] public void Nested() { } } }
+            """);
+
+        var events = await HelperProcess.Open(folder.Path);
+
+        Assert.Equal(
+            [
+                "Shop.Orders 7-14 15-15",
+                "Shop.Orders.Inherited 4-5",
+                "Shop.Orders.Own 9-13",
+                "Shop.Orders.Second 15-15",
+                "Shop.Outer+Inner 16-16",
+                "Shop.Outer+Inner.Nested 16-16",
+            ],
+            events[0].Locations!
+                .Select(location => string.Join(' ', [Name(location), .. (location.Extents ?? []).Select(extent => $"{extent.Start.Line + 1}-{extent.End.Line + 1}")]))
+                .Order(StringComparer.Ordinal));
     }
 
     [Fact]

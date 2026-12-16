@@ -9,7 +9,9 @@ exports.run = async () => {
   const sessions = [];
   const started = vscode.debug.onDidStartDebugSession(({ name, type }) => sessions.push(`${type} ${name}`));
 
-  await vscode.extensions.getExtension("johanpearson.casetree").exports.run({ kind: "run", prefix: key, debug: true });
+  await vscode.extensions
+    .getExtension("johanpearson.casetree")
+    .exports.run({ kind: "run", prefixes: [key], debug: true });
   // The C# extension can take minutes on its first start.
   const { results, runProblems } = await waitForRun(300_000);
   started.dispose();

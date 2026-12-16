@@ -28,27 +28,17 @@ export function RowView({ row, id, selected, act, run }: RowProps) {
     >
       {content}
       {/* The list is one stop for the Tab key, so these buttons are for the mouse. Run Tests and Debug Tests do the same. */}
-      <IconButton
-        icon="run"
-        label="Run"
-        focusable={false}
-        onClick={start(act, run, { kind: "run", prefix: row.key })}
-      />
-      <IconButton
-        icon="debug"
-        label="Debug"
-        focusable={false}
-        onClick={start(act, run, { kind: "run", prefix: row.key, debug: true })}
-      />
+      <IconButton icon="run" label="Run" focusable={false} onClick={start(act, run, row.key)} />
+      <IconButton icon="debug" label="Debug" focusable={false} onClick={start(act, run, row.key, { debug: true })} />
     </div>
   );
 }
 
 // A button selects its row too, so that the details show what ran.
-function start(act: RowProps["act"], run: RowProps["run"], request: RunAction) {
+function start(act: RowProps["act"], run: RowProps["run"], key: string, debug?: { debug: true }) {
   return () => {
-    act({ kind: "select", key: request.prefix });
-    run(request);
+    act({ kind: "select", key });
+    run({ kind: "run", prefixes: [key], ...debug });
   };
 }
 

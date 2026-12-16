@@ -21,7 +21,29 @@ exports.run = async () => {
   assert.equal(results[`${prices}Adds_prices||Adds_prices(2,2,5)|`]?.status, "failed");
   assert.equal(results[`${prices}Price_is_positive|`]?.status, "passed");
   await opensCases(prices);
+  await runsFromTheEditor(state.projects[0].path);
 };
+
+// Lines count from zero. The links of an inherited test run it in every class. The cursor runs the method it is in.
+async function runsFromTheEditor(path) {
+  const [rules] = await vscode.workspace.findFiles("**/OrderRules.cs");
+  const lenses = await vscode.commands.executeCommand("vscode.executeCodeLensProvider", rules);
+  const inherited = ["StoreOrderTests", "WebOrderTests"].map((name) => `${path}|Shop.Orders.${name}|Accepts_one_item|`);
+  assert.deepEqual(
+    lenses.filter(({ range }) => range.start.line === 9).map(({ command }) => [command.title, ...command.arguments]),
+    [
+      ["Run", { kind: "run", prefixes: inherited }],
+      ["Debug", { kind: "run", prefixes: inherited, debug: true }],
+    ],
+  );
+
+  const [prices] = await vscode.workspace.findFiles("**/PriceTests.cs");
+  await vscode.window.showTextDocument(prices, { selection: new vscode.Range(70, 8, 70, 8) });
+  await vscode.commands.executeCommand("casetree.runTestAtCursor");
+  const casetree = vscode.extensions.getExtension("johanpearson.casetree").exports;
+  assert.deepEqual(casetree.state().pending, { [`${path}|Shop.Pricing.PriceTests|Price_is_positive|`]: "queued" });
+  await waitForRun(90_000);
+}
 
 // An inline case opens its attribute. A case from a data source, known after the run, opens its method.
 async function opensCases(prices) {

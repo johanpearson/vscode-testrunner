@@ -16,7 +16,11 @@ internal sealed record Case(string Name, string? Fixture, int? Occurrence);
 
 internal sealed record TestProject(string Path, string Name, TestClass[] Classes);
 
-internal sealed record TestLocation(string ClassName, string? Method, Case? Case, string File, int Line, int Character, bool DataSource = false);
+internal sealed record TestLocation(string ClassName, string? Method, Case? Case, string File, int Line, int Character, bool DataSource = false, Extent[]? Extents = null);
+
+internal sealed record Position(int Line, int Character);
+
+internal sealed record Extent(string File, Position Start, Position End);
 
 internal sealed record HelperEvent(
     string Kind,

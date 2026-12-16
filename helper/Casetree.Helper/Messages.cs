@@ -110,7 +110,13 @@ internal sealed record TestLocation(
     int Line,
     int Character,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Case? Case = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool DataSource = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool DataSource = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Extent>? Extents = null);
+
+// Where a declaration of a class or method starts and ends, attributes included. A partial class has one for each part.
+internal sealed record Extent(string File, Position Start, Position End);
+
+internal sealed record Position(int Line, int Character);
 
 internal static class Json
 {

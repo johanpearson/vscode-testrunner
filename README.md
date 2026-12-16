@@ -28,6 +28,8 @@ Then open a folder with NUnit tests and select the Casetree icon in the sidebar.
 - Point at a class or a test to see its run button. Right-click a class to run its namespace or project.
 - Double-click a class or a test, or select it and press Enter, to open its source. Select a class's arrow to collapse or expand it.
 - **Casetree: Run Tests...** in the Command Palette lists every project, namespace, class and test.
+- In a C# file, **Run** above a class or a test runs it. A test that several classes inherit runs in each of them.
+- **Casetree: Run Test at Cursor** runs the test that the cursor is in, or its class when the cursor is between tests. **Casetree: Show Test in Panel** selects it in the panel.
 
 Casetree builds the projects before it runs them. A run that you start during another run waits for its turn.
 
@@ -35,6 +37,7 @@ Casetree builds the projects before it runs them. A run that you start during an
 
 - Point at a class or a test to see its debug button, beside the run button.
 - **Casetree: Debug Tests...** in the Command Palette lists every project, namespace, class and test.
+- In a C# file, **Debug** above a class or a test debugs it. **Casetree: Debug Test at Cursor** debugs the test that the cursor is in.
 
 Casetree attaches Microsoft's C# debugger to each test process before its first test, so breakpoints in tests and in your own code are hit. Projects are debugged one at a time, and a project with several target frameworks only on its newest. Stopping the debugger stops the run.
 

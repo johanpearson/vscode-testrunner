@@ -57,9 +57,9 @@ const caseResult = (test: Case, status: "running" | Outcome): SessionEvent => ({
   duration: 2,
 });
 const finished: SessionEvent = { kind: "finished" };
-const runAll: RunRequest = { kind: "run", prefix: "" };
-const run = (prefix: string): RunRequest => ({ kind: "run", prefix });
-const debugAll: RunRequest = { kind: "run", prefix: "", debug: true };
+const runAll: RunRequest = { kind: "run", prefixes: [""] };
+const run = (...prefixes: string[]): RunRequest => ({ kind: "run", prefixes });
+const debugAll: RunRequest = { kind: "run", prefixes: [""], debug: true };
 const result = (method: string, status: "running" | Outcome, duration = 5): ResultEvent => ({
   kind: "result",
   path: "a",
@@ -205,6 +205,11 @@ const commands: { name: string; inputs: Inputs; sent: HelperCommand[] }[] = [
   { name: "runs one class", inputs: [...loaded, run("a|Shop.Orders|")], sent: [runs(a)] },
   { name: "does not run a class with a longer name", inputs: [...loaded, run("a|Shop.Order|")], sent: [] },
   { name: "runs one method", inputs: [...loaded, run(two)], sent: [runs(project("a", "Two"))] },
+  {
+    name: "runs several parts in one run",
+    inputs: [...loaded, run(two, three)],
+    sent: [runs(project("a", "Two"), project("b", "Three"))],
+  },
   { name: "waits for another run", inputs: [...loaded, run("a|"), run("b|")], sent: [runs(a)] },
   {
     name: "starts the queued run when the first is finished",
