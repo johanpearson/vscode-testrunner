@@ -31,8 +31,8 @@ The main ones are:
 
 | Message         | Content                                                                                                                                                                                       |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HelperCommand` | `open` a folder, `run` a part of the tree, or `stop`                                                                                                                                          |
-| `HelperEvent`   | While loading: `project` with its locations, `problem`, `loaded`. During a run: `phase`, `result`, `runProblem`, `finished`                                                                   |
+| `HelperCommand` | `open` a folder, `run` a part of the tree, or `stop`. A debug run also sends `attached` and `debugEnded`                                                                                      |
+| `HelperEvent`   | While loading: `project` with its locations, `problem`, `loaded`. During a run: `phase`, `result`, `runProblem`, `finished`, and `attach` in a debug run                                      |
 | `PanelState`    | Everything the panel shows: the projects, the latest results, what is queued or running, and the problems                                                                                     |
 | `PanelMessage`  | What the user asked for: `run` with a key prefix, `rerunFailed`, `repeatLast`, `stop`, `open` with a key, `details` of a key, `openFile` with a file and line, or one of the notice's buttons |
 | `HostMessage`   | What the host posts: the whole `PanelState`, or the `details` of the key the panel asked for                                                                                                  |
@@ -48,7 +48,8 @@ src/
 │   ├── keys.ts             # the only code that builds a key
 │   └── plain.ts            # methods without cases, for tests
 ├── extension/
-│   ├── main.ts             # activate, webview, trust; the only import of vscode
+│   ├── main.ts             # activate, webview, trust; imports vscode
+│   ├── debugger.ts         # attaches the C# debugger; the other import of vscode
 │   ├── page.ts             # the HTML page and its content security policy
 │   ├── helper.ts           # starts the process, splits lines, explains why it stopped
 │   ├── events.ts           # parseHelperEvent
@@ -80,7 +81,8 @@ export interface Helper {
 }
 export function startHelper(options: {
   command: [string, ...string[]]; // tests run a Node script in place of the helper
-  onEvent: (event: HelperEvent) => void;
+  onEvent: (event: SessionEvent) => void; // every event but attach
+  debugger?: { attach(event: AttachEvent): void };
   onStopped: (message: string) => void;
 }): Helper;
 
@@ -90,7 +92,7 @@ export function parseHelperEvent(line: string): HelperEvent;
 // extension/session.ts
 export class Session {
   readonly state: TestsState;
-  receive(event: HelperEvent): HelperCommand | undefined; // what to send to the helper next
+  receive(event: SessionEvent): HelperCommand | undefined; // what to send to the helper next
   request(request: RunRequest): HelperCommand | undefined;
 }
 
@@ -482,20 +484,20 @@ sequenceDiagram
     H->>E: attach, pid and project
     E->>D: start a coreclr attach
     D->>E: started, or VS Code's error
-    E->>H: attached, with the error if any
+    E->>H: attached, with the pid and the error if any
     H->>V: true or false
 ```
 
 ### Messages
 
-| Message               | Content                                                               |
-| --------------------- | --------------------------------------------------------------------- |
-| `run` command         | `debug: true` for a debug run                                         |
-| `attach` event        | The test process ID and the project name, for "Casetree: <project>"   |
-| `attached` command    | The answer to `attach`, with VS Code's message when the attach failed |
-| `debugEnded` command  | The ID of the test process whose debug session ended                  |
-| `run` request (panel) | `debug: true` from the Debug button                                   |
-| `Run` in `PanelState` | `debug`, so the toolbar says "Debugging 12 tests…"                    |
+| Message               | Content                                                                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run` command         | `debug: true` for a debug run                                                                                                                                                      |
+| `attach` event        | The test process ID and the project name, for "Casetree: <project>"                                                                                                                |
+| `attached` command    | The answer to `attach`, with its test process ID and VS Code's message when the attach failed. The helper drops an answer for another process, which VS Code can send after a stop |
+| `debugEnded` command  | The ID of the test process whose debug session ended                                                                                                                               |
+| `run` request (panel) | `debug: true` from the Debug button                                                                                                                                                |
+| `Run` in `PanelState` | `debug`, so the toolbar says "Debugging 12 tests…"                                                                                                                                 |
 
 ### Who owns what
 
@@ -517,7 +519,7 @@ sequenceDiagram
 - During a debug session VS Code shows Run and Debug, for the variables and the call stack. The Debug Console never opens, because for an attached test process it only lists the modules it loads. When our session ends, Casetree focuses its panel, so the results are in view. Agreed with the user after trying it.
 - A debug run shows the "Casetree" Output channel, without focus, when the debugger attaches. This is the only time the channel opens by itself (see #51). Agreed with the user after trying it.
 - A row's Run and Debug buttons also select the row, so that its details show afterwards. Debug Tests... in the Command Palette does not, because the panel alone owns the selection. Agreed with the user after trying it. The panel saves the selected key with its layout in the webview state, because VS Code builds the panel again when Casetree comes back.
-- Without `ms-dotnettools.csharp`, a Debug request starts nothing and VS Code shows a notification with an Install button.
+- Without `ms-dotnettools.csharp`, a Debug request starts nothing and VS Code shows a notification with an Install button. "Debug Tests..." checks before it shows the quick pick.
 - Debugging uses the Debug configuration. The loader and the build set `Configuration=Debug` for every run, because the assembly paths are read when the folder is loaded. #21 must keep debugging on Debug when it adds the configuration setting.
 - The C# extension stops on failed assertions as "user-unhandled" exceptions. The README says how to turn that off in the Breakpoints view.
 

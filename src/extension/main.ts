@@ -125,14 +125,16 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
         }),
       ),
       ...Object.entries(picks).map(([name, request]) =>
-        vscode.commands.registerCommand(`casetree.${name}`, () => this.pick(request)),
+        vscode.commands.registerCommand(
+          `casetree.${name}`,
+          async () => (await this.debugger.allows(request)) && this.pick(request),
+        ),
       ),
       vscode.commands.registerCommand("casetree.copyName", copyName),
       vscode.commands.registerCommand("casetree.goToDataSource", (context: unknown) => this.goToDataSource(context)),
     ];
   }
 
-  // Asks which part of the tree the request is for.
   private async pick(request: RunAction): Promise<void> {
     await this.open();
     const projects = this.state.kind === "tests" ? this.state.projects : [];
@@ -208,7 +210,6 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   }, 100);
 }
 
-// The quick pick commands. Each asks which part of the tree to run.
 const picks: Record<string, RunAction> = {
   run: { kind: "run", prefix: "" },
   debug: { kind: "run", prefix: "", debug: true },
