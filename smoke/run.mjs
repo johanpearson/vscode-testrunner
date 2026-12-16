@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { downloadAndUnzipVSCode, runVSCodeCommand } from "@vscode/test-electron";
 
 const root = resolve(import.meta.dirname, "..");
@@ -18,8 +19,15 @@ smoke({ test: "untrusted.cjs", folder: mkdtempSync(join(tmpdir(), "untrusted-"))
 
 // Debugging needs Microsoft's C# extension, so this test runs with it and no other.
 const extensions = join(root, ".vscode-test", "extensions-csharp");
-await runVSCodeCommand(["--extensions-dir", extensions, "--install-extension", "ms-dotnettools.csharp@11.10.7"], {
-  reuseMachineInstall: true,
+const install = () =>
+  runVSCodeCommand(["--extensions-dir", extensions, "--install-extension", "ms-dotnettools.csharp@11.10.7"], {
+    reuseMachineInstall: true,
+  });
+// The Marketplace once sent both CI runners a download that was not a zip. A second try worked.
+await install().catch(async (error) => {
+  console.log(`Installing the C# extension failed, trying again: ${error}`);
+  await wait(10_000);
+  await install();
 });
 smoke({
   test: "debug.cjs",
