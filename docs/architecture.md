@@ -583,6 +583,7 @@ The agreed scope is in the comment on #16: https://github.com/johanpearson/vscod
 - A failure is shown in the file of its method only, at the top stack frame in that file. Without one, such as for a failure in a helper in another file, it is shown at the method. Several failures on one line show the first message and how many more.
 - The status shows when hovering over the name, because VS Code shows an extension's hover over text only, not over a gutter icon.
 - A gutter icon is an image, so it has VS Code's default test colors for light and dark themes, and does not follow a custom or high contrast theme. Its shape tells the status without color.
+- The running icon turns, as in the panel. The scope asked for a static icon, but the user wanted to see which test runs after trying it. An image cannot use CSS, so the SVG animates itself.
 - `marksOf` looks only at the classes with a place in the file. With 10,000 tests and 100 in the file it took 7 ms, against 145 ms when it looked at every test.
 - Casetree registers no test controller, so its tests never appear in VS Code's Testing view.
 

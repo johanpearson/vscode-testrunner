@@ -70,11 +70,16 @@ function iconType(look: Look): vscode.TextEditorDecorationType {
   });
 }
 
+// The running icon turns, as in the panel. An image cannot use CSS animations, so it uses SVG's own.
+const spin =
+  '<animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" dur="1s" ' +
+  'repeatCount="indefinite"/>';
+
 function iconUri({ status, outdated }: Look, theme: Theme): vscode.Uri {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="${iconPaths[status]}" fill="none" ` +
     `stroke="${colors[status][theme]}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" ` +
-    `opacity="${outdated ? 0.4 : 1}"/></svg>`;
+    `opacity="${outdated ? 0.4 : 1}">${status === "running" ? spin : ""}</path></svg>`;
   return vscode.Uri.parse(`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`);
 }
 
