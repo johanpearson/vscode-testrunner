@@ -11,11 +11,12 @@ import { partsOf } from "./parts.js";
 import { Session } from "./session.js";
 import { throttle } from "./throttle.js";
 
-// The smoke test reads these. Webview content cannot be inspected from outside.
+// The smoke test uses these. Webview content cannot be inspected or clicked from outside.
 export interface CasetreeApi {
   state(): PanelState;
   panelShown(): boolean;
   open(key: string): Promise<void>;
+  run(request: RunRequest): Promise<void>;
 }
 
 export function activate(context: vscode.ExtensionContext): CasetreeApi {
@@ -33,7 +34,12 @@ export function activate(context: vscode.ExtensionContext): CasetreeApi {
       panel.edited(document.uri.fsPath, contentChanges),
     ),
   );
-  return { state: () => panel.state, panelShown: () => panel.shown, open: (key) => panel.openSource(key) };
+  return {
+    state: () => panel.state,
+    panelShown: () => panel.shown,
+    open: (key) => panel.openSource(key),
+    run: panel.request.bind(panel),
+  };
 }
 
 class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
@@ -145,7 +151,7 @@ class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     if (part) await this.request({ ...request, prefix: part.prefix });
   }
 
-  private async request(request: RunRequest): Promise<void> {
+  async request(request: RunRequest): Promise<void> {
     if (!(await this.debugger.allows(request))) return;
     void this.open();
     const command = this.session?.request(request);

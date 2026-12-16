@@ -1,8 +1,7 @@
 const assert = require("node:assert/strict");
 const { basename } = require("node:path");
-const { setTimeout: wait } = require("node:timers/promises");
 const vscode = require("vscode");
-const { openPanel } = require("./open.cjs");
+const { openPanel, waitForRun } = require("./open.cjs");
 
 exports.run = async () => {
   const state = await openPanel();
@@ -49,12 +48,6 @@ async function opensSource(classKey) {
 }
 
 async function runAll() {
-  const casetree = vscode.extensions.getExtension("johanpearson.casetree").exports;
   await vscode.commands.executeCommand("casetree.runAll");
-  const deadline = Date.now() + 90_000;
-  while (casetree.state().run) {
-    assert(Date.now() < deadline, `The run did not finish: ${JSON.stringify(casetree.state())}`);
-    await wait(200);
-  }
-  return casetree.state();
+  return waitForRun(90_000);
 }

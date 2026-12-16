@@ -522,6 +522,7 @@ sequenceDiagram
 - Without `ms-dotnettools.csharp`, a Debug request starts nothing and VS Code shows a notification with an Install button. "Debug Tests..." checks before it shows the quick pick.
 - Debugging uses the Debug configuration. The loader and the build set `Configuration=Debug` for every run, because the assembly paths are read when the folder is loaded. #21 must keep debugging on Debug when it adds the configuration setting.
 - The C# extension stops on failed assertions as "user-unhandled" exceptions. The README says how to turn that off in the Breakpoints view.
+- `smoke/debug.cjs` debugs one passing sample test with C# extension 11.10.7, which `smoke/run.mjs` installs from the Marketplace into its own extensions folder. The test calls `run` on Casetree's API, because it cannot press a button in the webview. A failing test would stop in the debugger.
 
 ### Measurements
 
@@ -535,6 +536,7 @@ Measured on Windows with VSTest 18.13, C# extension 11.10.7 without C# Dev Kit, 
 | Does VSTest time out while a test is paused?           | No, not in almost 5 minutes                    |
 | What does VS Code's Stop do to an attach session?      | It detaches. The tests run to the end          |
 | What happens to the test process when VS Code closes?  | It ends, and VSTest reports the run as aborted |
+| How long does the smoke test's C# install take?        | 13 s and 322 MB, debugger included             |
 
 ### Changes made during the work
 
