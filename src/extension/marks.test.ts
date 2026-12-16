@@ -4,8 +4,10 @@ import { marksOf } from "./marks.js";
 import { Session } from "./session.js";
 
 const file = "c:\\shop\\Orders.cs";
+const prices = "c:\\shop\\Prices.cs";
 const adds1: Case = { name: "Adds(1)" };
 const adds2: Case = { name: "Adds(2)" };
+const tenOff: Case = { name: "10% off" };
 const project: TestProject = {
   path: "p",
   name: "P",
@@ -17,6 +19,7 @@ const project: TestProject = {
         { name: "Adds", cases: [adds1, adds2] },
         { name: "Ships", cases: [] },
         { name: "Inherited", cases: [] },
+        { name: "Discounts", cases: [tenOff] },
       ],
     },
   ],
@@ -38,6 +41,8 @@ const loaded: SessionEvent[] = [
       at(3, { method: "Adds", case: adds1 }),
       at(10, { method: "Ships" }),
       { ...at(2, { method: "Inherited" }), file: "c:\\shop\\Rules.cs" },
+      { ...at(1, { method: "Discounts" }), dataSource: true, file: prices },
+      { ...at(3, { method: "Discounts", case: tenOff }), dataSource: true, file: prices },
     ],
   },
   { kind: "loaded" },
@@ -65,13 +70,16 @@ const failure = (message: string, frame?: { line: number; file?: string }): Deta
 });
 
 // The events after are given after the edit.
-function marks(events: SessionEvent[], { edited = false, after = [] as SessionEvent[] } = {}) {
+function marks(
+  events: SessionEvent[],
+  { edited = false, after = [] as SessionEvent[], editedFile = file, shown = file } = {},
+) {
   const session = new Session();
   for (const event of [...loaded, ...events]) session.receive(event);
   const start = { line: 20, character: 0 };
-  if (edited) session.edit(file, [{ range: { start, end: start }, text: "x" }]);
+  if (edited) session.edit(editedFile, [{ range: { start, end: start }, text: "x" }]);
   for (const event of after) session.receive(event);
-  return marksOf(session, file);
+  return marksOf(session, shown);
 }
 
 describe("marksOf icons", () => {
@@ -117,6 +125,17 @@ describe("marksOf icons", () => {
     expect(marks(events, { edited }).icons.map(({ line, status, outdated }) => [line, status, outdated])).toEqual(
       expected,
     );
+  });
+
+  const discounted = [result("Discounts", "passed", { case: tenOff })];
+  it.each<[string, SessionEvent[], string | undefined, [number, string, boolean][]]>([
+    ["as not run before a run", [], undefined, [[3, "notRun", false]]],
+    ["with its result", discounted, undefined, [[3, "passed", false]]],
+    ["as outdated after an edit of its own file", discounted, prices, [[3, "passed", true]]],
+    ["as outdated after an edit of its method's file", discounted, file, [[3, "passed", true]]],
+  ])("marks a case written out in a data source in another file %s", (_, events, editedFile, expected) => {
+    const { icons, failures } = marks(events, { edited: editedFile !== undefined, editedFile, shown: prices });
+    expect([icons.map(({ line, status, outdated }) => [line, status, outdated]), failures]).toEqual([expected, []]);
   });
 
   it("marks a test that runs again after an edit as current", () => {

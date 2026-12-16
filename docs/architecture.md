@@ -575,7 +575,7 @@ The agreed scope is in the comment on #16: https://github.com/johanpearson/vscod
 
 - An extent is a whole declaration, attributes included. A partial class has one for each part, and its parts can be in other files. Cases and data sources have none.
 - Several tests can come from one place: an inherited method in each derived class. A link and the cursor run all of them, so a run request has a list of key prefixes. "Show Test in Panel" shows the first.
-- At the cursor, the innermost declaration wins. That is the method in a class, and the nested class in its outer class. On a case attribute it is the method.
+- At the cursor, the innermost declaration wins. That is the method in a class, and the nested class in its outer class. On the line of a case with a place of its own it is the case (#64).
 - Casetree starts when a C# file is opened, and loads the tests then, so the links appear without the panel. It also starts with its panel or a command, which load them too.
 - The links, icons and failures are drawn again each time the panel's state is sent, at most every 100 ms. After an edit, VS Code asks for the links again by itself, and the edited editor is drawn again.
 - A class, method or inline case shows the status of all its tests, with the panel's rule from `shared/status.ts`. Several tests at one place, such as an inherited method, show one status together.
@@ -596,6 +596,26 @@ Limits:
 - The links and icons are always on until #21 adds a setting.
 - Every edit of a file dims all its icons, also of tests the edit did not touch, until #11. Failure lines are not moved by edits, because an edit hides them. #11 must move them if it narrows the dimming.
 - Nothing checks automatically that the Testing view stays empty, because VS Code's API does not list the test controllers of other extensions.
+
+## Data cases in the editor (#64)
+
+The agreed scope is in the comment on #64: https://github.com/johanpearson/vscode-testrunner/issues/64#issuecomment-7773723875.
+
+| State                                    | Owner       | Others                                                         |
+| ---------------------------------------- | ----------- | -------------------------------------------------------------- |
+| Which cases have a place of their own    | `Locations` | Inline cases and cases written out in a data source            |
+| The files whose edits outdate a result   | `Locations` | `files(key)`: the test's place and its line in a data source   |
+| What a run asks for a case not yet known | `Session`   | Runs its method, because the case is known only after that run |
+
+- A case written out in a data source shows a status on its line, also when the data source is in another file. The declaration of the data source shows none. Failures stay in the file of the method.
+- On the line of a case with a place of its own, inline or in a data source, the commands at the cursor run, debug or show that case. A line with a case of several methods, such as a data source they share, runs all of them.
+- A case's result is outdated when the file of its method or the file of its line in a data source is edited after it arrived.
+- A data case is in the test list only after its method has run. Before that, its line shows "Not run", and running it runs its method.
+
+Limits:
+
+- Only the line where a case starts counts at the cursor. On a later line of a case written over several lines, the cursor finds the class or method around it.
+- Opening a data case from the panel still opens its method. "Go to Data Source" opens its line.
 
 ## Limits
 
