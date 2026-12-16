@@ -69,6 +69,25 @@ public sealed class DebugTests
         Assert.Equal(["Tests.On_10 passed"], events.Statuses());
     }
 
+    // The SDK always writes the tfm, but a hand-made runtime config can leave it out. The test still runs normally.
+    [Fact]
+    public async Task Debugs_a_project_whose_runtime_config_has_no_target_framework()
+    {
+        const string WithoutTfm = """
+            <Project>
+              <Target Name="DropTfm" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
+                <WriteLinesToFile File="$(ProjectRuntimeConfigFilePath)" Overwrite="true"
+                  Lines="{&quot;runtimeOptions&quot;:{&quot;framework&quot;:{&quot;name&quot;:&quot;Microsoft.NETCore.App&quot;,&quot;version&quot;:&quot;10.0.0&quot;}}}" />
+              </Target>
+            </Project>
+            """;
+        using var run = await Debugging.Start(new Project("A", Works, Targets: WithoutTfm));
+
+        var events = await run.Helper.Send(new { kind = "attached" }, until: "finished");
+
+        Assert.Equal(["Tests.Works passed"], events.Statuses());
+    }
+
     [Fact]
     public async Task Stops_while_it_waits_for_the_debugger()
     {
@@ -80,7 +99,7 @@ public sealed class DebugTests
         Assert.True(run.TestProcess!.WaitForExit(TimeSpan.FromSeconds(10)), "The test process is still running.");
     }
 
-    private sealed record Project(string Name, string Tests, string Framework = "net10.0");
+    private sealed record Project(string Name, string Tests, string Framework = "net10.0", string? Targets = null);
 
     /// <summary>A debug run of the projects, up to the first attach event and its waiting test process.</summary>
     private sealed class Debugging : IDisposable
@@ -100,6 +119,10 @@ public sealed class DebugTests
             foreach (var project in projects is [] ? [new("A", Works)] : projects)
             {
                 run.folder.AddRunnableProject(project.Name, project.Tests, project.Framework);
+                if (project.Targets is { } targets)
+                {
+                    run.folder.Write($"{project.Name}/Directory.Build.targets", targets);
+                }
             }
 
             await run.Helper.Start(await run.Helper.Load(run.folder.Path), debug: true);

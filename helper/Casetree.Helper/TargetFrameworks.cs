@@ -12,7 +12,8 @@ internal static class TargetFrameworks
             .Select(target => target.Assembly)
             .TakeLast(1)];
 
-    // The runtime config says "tfm": "net10.0". An assembly without one cannot start, such as a library.
+    // The runtime config says "tfm": "net10.0". An assembly without a config cannot start, such as a library.
+    // A config without a tfm still starts, so it counts as the oldest.
     private static Version? VersionOf(string assembly)
     {
         var config = Path.ChangeExtension(assembly, ".runtimeconfig.json");
@@ -22,7 +23,9 @@ internal static class TargetFrameworks
         }
 
         using var json = JsonDocument.Parse(File.ReadAllText(config));
-        var tfm = json.RootElement.GetProperty("runtimeOptions").GetProperty("tfm").GetString() ?? "";
-        return Version.TryParse(tfm.Split('-')[0].TrimStart('n', 'e', 't'), out var version) ? version : null;
+        var tfm = json.RootElement.TryGetProperty("runtimeOptions", out var options) && options.TryGetProperty("tfm", out var value)
+            ? value.GetString()
+            : null;
+        return Version.TryParse(tfm?.Split('-')[0].TrimStart('n', 'e', 't'), out var version) ? version : new Version();
     }
 }
