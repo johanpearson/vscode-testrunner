@@ -82,11 +82,32 @@ public sealed class DebugTests
               </Target>
             </Project>
             """;
-        using var run = await Debugging.Start(new Project("A", Works, Targets: WithoutTfm));
+        using var run = await Debugging.Start(new Project("A", Works, File: ("Directory.Build.targets", WithoutTfm)));
 
         var events = await run.Answer();
 
         Assert.Equal(["Tests.Works passed"], events.Statuses());
+    }
+
+    [Fact]
+    public async Task Debugs_the_Debug_build_when_the_project_builds_Release_by_default()
+    {
+        const string Tests = """
+            class Tests
+            {
+            #if DEBUG
+                [Test] public void Debug() { }
+            #else
+                [Test] public void Release() { }
+            #endif
+            }
+            """;
+        using var run = await Debugging.Start(
+            new Project("A", Tests, File: ("Directory.Build.props", "<Project><PropertyGroup><Configuration>Release</Configuration></PropertyGroup></Project>")));
+
+        var events = await run.Answer();
+
+        Assert.Equal(["Tests.Debug passed"], events.Statuses());
     }
 
     [Fact]
@@ -114,7 +135,7 @@ public sealed class DebugTests
         Assert.Contains("The debugger could not attach: Second.", events.Select(e => e.Message));
     }
 
-    private sealed record Project(string Name, string Tests, string Framework = "net10.0", string? Targets = null);
+    private sealed record Project(string Name, string Tests, string Framework = "net10.0", (string Name, string Text)? File = null);
 
     /// <summary>A debug run of the projects, up to the first attach event and its waiting test process.</summary>
     private sealed class Debugging : IDisposable
@@ -135,9 +156,9 @@ public sealed class DebugTests
             foreach (var project in projects is [] ? [new("A", Works)] : projects)
             {
                 run.folder.AddRunnableProject(project.Name, project.Tests, project.Framework);
-                if (project.Targets is { } targets)
+                if (project.File is var (file, text))
                 {
-                    run.folder.Write($"{project.Name}/Directory.Build.targets", targets);
+                    run.folder.Write($"{project.Name}/{file}", text);
                 }
             }
 

@@ -251,7 +251,7 @@ It was rejected because the host would have to know about engine IDs, which are 
 - Results that had not been sent when a test process crashed are lost.
 - Processes that a test starts itself were not tested with Stop.
 - On macOS, a test that reads standard input can take the helper's commands (#29).
-- The build uses the default configuration, and at most four projects run at once, until #21 adds settings.
+- Loading and every build use the Debug configuration, also when a project makes Release its default, and at most four projects run at once, until #21 adds settings.
 
 ## Opening a test's source (#9)
 
@@ -518,7 +518,7 @@ sequenceDiagram
 - A debug run shows the "Casetree" Output channel, without focus, when the debugger attaches. This is the only time the channel opens by itself (see #51). Agreed with the user after trying it.
 - A row's Run and Debug buttons also select the row, so that its details show afterwards. Debug Tests... in the Command Palette does not, because the panel alone owns the selection. Agreed with the user after trying it. The panel saves the selected key with its layout in the webview state, because VS Code builds the panel again when Casetree comes back.
 - Without `ms-dotnettools.csharp`, a Debug request starts nothing and VS Code shows a notification with an Install button.
-- Debugging uses the Debug configuration. The build already uses the default configuration, which is Debug. #21 must keep debugging on Debug when it adds the configuration setting.
+- Debugging uses the Debug configuration. The loader and the build set `Configuration=Debug` for every run, because the assembly paths are read when the folder is loaded. #21 must keep debugging on Debug when it adds the configuration setting.
 - The C# extension stops on failed assertions as "user-unhandled" exceptions. The README says how to turn that off in the Breakpoints view.
 
 ### Measurements

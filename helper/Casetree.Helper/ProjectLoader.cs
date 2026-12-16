@@ -29,7 +29,8 @@ internal static partial class ProjectLoader
 
     public static async IAsyncEnumerable<LoadedProject> Load(string folder, Action<string> onProblem)
     {
-        using var workspace = MSBuildWorkspace.Create();
+        // Debug, so that the debugger can step through the code. shortcut: always Debug, until #21 adds the configuration setting.
+        using var workspace = MSBuildWorkspace.Create(new Dictionary<string, string> { ["Configuration"] = "Debug" });
         using var failures = workspace.RegisterWorkspaceFailedHandler(failure =>
         {
             if (failure.Diagnostic.Kind == WorkspaceDiagnosticKind.Failure)
