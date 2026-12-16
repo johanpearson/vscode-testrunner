@@ -14,12 +14,12 @@ flowchart LR
 
 ## Who owns what
 
-| State                                       | Owner          | Others                                                                       |
-| ------------------------------------------- | -------------- | ---------------------------------------------------------------------------- |
-| Which tests exist                           | Helper         | The host keeps the latest copy of each project                               |
-| What the panel shows, errors included       | Extension host | The panel gets the whole `PanelState` and never changes it                   |
-| Selected row, collapsed sections, scrolling | Panel          | Nobody else knows                                                            |
-| The `vscode` API, the helper process        | Extension host | Only `src/extension/main.ts` and `src/extension/debugger.ts` import `vscode` |
+| State                                       | Owner          | Others                                                                            |
+| ------------------------------------------- | -------------- | --------------------------------------------------------------------------------- |
+| Which tests exist                           | Helper         | The host keeps the latest copy of each project                                    |
+| What the panel shows, errors included       | Extension host | The panel gets the whole `PanelState` and never changes it                        |
+| Selected row, collapsed sections, scrolling | Panel          | Nobody else knows                                                                 |
+| The `vscode` API, the helper process        | Extension host | Only `main.ts`, `debugger.ts` and `editor.ts` in `src/extension/` import `vscode` |
 
 VS Code destroys a hidden webview. The panel therefore sends `ready` when it starts, and the host answers with the current `PanelState`.
 
@@ -34,8 +34,8 @@ The main ones are:
 | `HelperCommand` | `open` a folder, `run` a part of the tree, or `stop`. A debug run also sends `attached` and `debugEnded`                                                                                      |
 | `HelperEvent`   | While loading: `project` with its locations, `problem`, `loaded`. During a run: `phase`, `result`, `runProblem`, `finished`, and `attach` in a debug run                                      |
 | `PanelState`    | Everything the panel shows: the projects, the latest results, what is queued or running, and the problems                                                                                     |
-| `PanelMessage`  | What the user asked for: `run` with a key prefix, `rerunFailed`, `repeatLast`, `stop`, `open` with a key, `details` of a key, `openFile` with a file and line, or one of the notice's buttons |
-| `HostMessage`   | What the host posts: the whole `PanelState`, or the `details` of the key the panel asked for                                                                                                  |
+| `PanelMessage`  | What the user asked for: `run` with key prefixes, `rerunFailed`, `repeatLast`, `stop`, `open` with a key, `details` of a key, `openFile` with a file and line, or one of the notice's buttons |
+| `HostMessage`   | What the host posts: the whole `PanelState`, the `details` of the key the panel asked for, or `select` with a key to show                                                                     |
 
 The host checks every line from the helper by hand in `parseHelperEvent`. The helper does the same for commands. The panel and the host come from the same build, so their messages are not checked.
 
@@ -49,7 +49,8 @@ src/
 │   └── plain.ts            # methods without cases, for tests
 ├── extension/
 │   ├── main.ts             # activate, webview, trust; imports vscode
-│   ├── debugger.ts         # attaches the C# debugger; the other import of vscode
+│   ├── debugger.ts         # attaches the C# debugger; imports vscode
+│   ├── editor.ts           # the links above tests, the commands at the cursor, Go to Data Source; imports vscode
 │   ├── page.ts             # the HTML page and its content security policy
 │   ├── helper.ts           # starts the process, splits lines, explains why it stopped
 │   ├── events.ts           # parseHelperEvent
@@ -188,7 +189,7 @@ It was rejected because one file is not enough to know its tests. Inherited test
 | Which engine case belongs to which case       | Helper         | The host sees a case's name, never an engine ID (#10) |
 | When a case is finished, and its status       | Helper         | Over every target framework                           |
 | A method's status, from its cases             | Panel          | See "Data-driven cases (#10)"                         |
-| What a Run button covers                      | Panel          | It sends a key prefix, and the host selects the tests |
+| What a Run button covers                      | Panel          | It sends key prefixes, and the host selects the tests |
 
 ### Keys
 
@@ -501,12 +502,12 @@ sequenceDiagram
 
 ### Who owns what
 
-| State                                 | Owner         | Others                                                                                 |
-| ------------------------------------- | ------------- | -------------------------------------------------------------------------------------- |
-| The test processes and their lifetime | Helper        | The host only reports that the debug session ended                                     |
-| Waiting for the debugger              | Helper        | Its launcher (`ITestHostLauncher3`) waits for `attached`, or for Stop                  |
-| Whether a queued run debugs           | `Session`     | Repeat last keeps the last run's flag. Rerun failed never debugs                       |
-| The C# extension, the debug session   | `debugger.ts` | The only other file that imports `vscode`. It holds VS Code calls and no logic to test |
+| State                                 | Owner         | Others                                                                |
+| ------------------------------------- | ------------- | --------------------------------------------------------------------- |
+| The test processes and their lifetime | Helper        | The host only reports that the debug session ended                    |
+| Waiting for the debugger              | Helper        | Its launcher (`ITestHostLauncher3`) waits for `attached`, or for Stop |
+| Whether a queued run debugs           | `Session`     | Repeat last keeps the last run's flag. Rerun failed never debugs      |
+| The C# extension, the debug session   | `debugger.ts` | It imports `vscode`, holds VS Code calls and no logic to test         |
 
 ### Rules
 
@@ -552,6 +553,34 @@ Measured on Windows with VSTest 18.13, C# extension 11.10.7 without C# Dev Kit, 
 ### The shape we did not choose
 
 The host would decide that the end of the debug session means Stop, by checking the process ID from Node. It was rejected because the helper owns the test processes and their lifetime.
+
+## Tests in the editor (#16)
+
+The agreed scope is in the comment on #16: https://github.com/johanpearson/vscode-testrunner/issues/16#issuecomment-7766516566. Part 1 adds the Run and Debug links above each class and method and the commands at the cursor. Part 2 adds the status icons and the failure messages.
+
+| State                                      | Owner       | Others                                                             |
+| ------------------------------------------ | ----------- | ------------------------------------------------------------------ |
+| Where each declaration starts and ends     | Helper      | Sends it as `extents` on each class and method location            |
+| Where it is now, after edits in VS Code    | `Locations` | Moves the extents along with the names                             |
+| Which keys a link or the cursor stands for | `Locations` | `places(file)` for the links, `at(file, position)` for the cursor  |
+| The links and the commands at the cursor   | `editor.ts` | Gets the session, `request` and `reveal` from the panel host       |
+| The selected row                           | Panel       | `reveal` only asks it to select a key, now or when it says `ready` |
+
+- An extent is a whole declaration, attributes included. A partial class has one for each part, and its parts can be in other files. Cases and data sources have none.
+- Several tests can come from one place: an inherited method in each derived class. A link and the cursor run all of them, so a run request has a list of key prefixes. "Show Test in Panel" shows the first.
+- At the cursor, the innermost declaration wins. That is the method in a class, and the nested class in its outer class. On a case attribute it is the method.
+- Casetree starts when a C# file is opened, and loads the tests then, so the links appear without the panel. It also starts with its panel or a command, which load them too.
+- The links refresh when a `project` event arrives. VS Code asks again by itself after an edit.
+- Casetree registers no test controller, so its tests never appear in VS Code's Testing view.
+
+The other shape sent one run for each key of a place. It was rejected because an inherited method would build and run once for each derived class, and the panel's buttons would still work differently from the links.
+
+Limits:
+
+- Tests added after the folder was loaded get no links until #11.
+- A partial class has its links above its first part only. The commands at the cursor work in every part.
+- The links are always on until #21 adds a setting.
+- Nothing checks automatically that the Testing view stays empty, because VS Code's API does not list the test controllers of other extensions.
 
 ## Limits
 

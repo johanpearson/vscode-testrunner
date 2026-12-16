@@ -85,6 +85,19 @@ export interface TestLocation {
   file: string;
   line: number;
   character: number;
+  extents?: Extent[]; // of a class or method, one for each declaration
+}
+
+// Where a declaration starts and ends, attributes included.
+export interface Extent {
+  file: string;
+  start: Position;
+  end: Position;
+}
+
+export interface Position {
+  line: number;
+  character: number;
 }
 
 export interface Result {
@@ -108,10 +121,13 @@ export interface TestsState {
 export type PanelState =
   { kind: "noFolder" } | { kind: "untrusted" } | { kind: "stopped"; message: string } | TestsState;
 
-// The prefix selects every test whose key starts with it.
+// Each prefix selects every test whose key starts with it.
 export type RunAction = Extract<RunRequest, { kind: "run" }>;
 export type RunRequest =
-  { kind: "run"; prefix: string; debug?: true } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
+  | { kind: "run"; prefixes: string[]; debug?: true }
+  | { kind: "rerunFailed" }
+  | { kind: "repeatLast" }
+  | { kind: "stop" };
 
 export type PanelMessage =
   | { kind: "ready" | "restart" | "trust" | "openFolder" | "showOutput" }
@@ -120,7 +136,7 @@ export type PanelMessage =
   | { kind: "openFile"; file: string; line: number } // line counts from zero
   | RunRequest;
 
-export type HostMessage = PanelState | DetailsMessage;
+export type HostMessage = PanelState | DetailsMessage | { kind: "select"; key: string };
 
 export interface DetailsMessage {
   kind: "details";

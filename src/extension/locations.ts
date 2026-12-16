@@ -1,8 +1,12 @@
 import { locationKey, prefixesOf, projectKey } from "../shared/keys.js";
-import type { TestLocation } from "../shared/messages.js";
+import type { Extent, Position, TestLocation } from "../shared/messages.js";
 
+export type { Position };
 export type SourceLocation = Pick<TestLocation, "file" | "line" | "character">;
-export type Position = Pick<TestLocation, "line" | "character">;
+// A class or method name, with the key of every test declared there, such as an inherited method in each class.
+export interface Place extends Position {
+  keys: string[];
+}
 // The shape of a change in VS Code's onDidChangeTextDocument. The range is in the text before the edit.
 export interface Edit {
   range: { start: Position; end: Position };
@@ -13,16 +17,41 @@ export interface Edit {
 export class Locations {
   private readonly tests = new Map<string, SourceLocation>();
   private readonly sources = new Map<string, SourceLocation>();
+  private readonly extents = new Map<string, Extent[]>();
 
   replace(path: string, locations: TestLocation[]): void {
-    for (const map of [this.tests, this.sources])
+    for (const map of [this.tests, this.sources, this.extents])
       for (const key of map.keys()) if (key.startsWith(projectKey({ path }))) map.delete(key);
-    for (const { file, line, character, dataSource, ...test } of locations)
-      (dataSource ? this.sources : this.tests).set(locationKey(path, test), {
-        file: normalized(file),
-        line,
-        character,
-      });
+    for (const location of locations) this.add(path, location);
+  }
+
+  private add(path: string, { file, line, character, dataSource, extents, ...test }: TestLocation): void {
+    const key = locationKey(path, test);
+    (dataSource ? this.sources : this.tests).set(key, { file: normalized(file), line, character });
+    if (extents)
+      this.extents.set(
+        key,
+        extents.map((extent) => ({ ...extent, file: normalized(extent.file) })),
+      );
+  }
+
+  places(file: string): Place[] {
+    const places = new Map<string, Place>();
+    for (const key of this.extents.keys()) {
+      const location = this.tests.get(key);
+      if (location?.file !== normalized(file)) continue;
+      const position = `${location.line}:${location.character}`;
+      const place = places.get(position) ?? { line: location.line, character: location.character, keys: [] };
+      places.set(position, { ...place, keys: [...place.keys, key] });
+    }
+    return [...places.values()];
+  }
+
+  // The keys of the innermost class or method whose declaration holds the position.
+  at(file: string, position: Position): string[] {
+    const holding = declarationsHolding(this.extents, normalized(file), position);
+    const [innermost] = holding.toSorted((a, b) => compare(b.start, a.start));
+    return holding.filter(({ start }) => innermost && compare(start, innermost.start) === 0).map(({ key }) => key);
   }
 
   // A case without a place of its own is found at its method, the nearest part that has one.
@@ -44,10 +73,13 @@ export class Locations {
     const lastFirst = edits.toSorted((a, b) => compare(b.range.start, a.range.start));
     const edited = normalized(file);
     for (const map of [this.tests, this.sources])
-      for (const [key, location] of map) {
-        if (location.file !== edited) continue;
-        map.set(key, { file: location.file, ...lastFirst.reduce(moved, location) });
-      }
+      for (const [key, location] of map)
+        if (location.file === edited) map.set(key, { file: edited, ...lastFirst.reduce(moved, location) });
+    for (const [key, extents] of this.extents)
+      this.extents.set(
+        key,
+        extents.map((extent) => movedExtent(extent, edited, lastFirst)),
+      );
   }
 }
 
@@ -65,6 +97,21 @@ function moved(position: Position, { range: { start, end }, text }: Edit): Posit
   if (position.line !== end.line) return { line, character: position.character };
   const lineStart = added === 0 ? start.character : 0;
   return { line, character: lineStart + (lines.at(-1)?.length ?? 0) + position.character - end.character };
+}
+
+function movedExtent(extent: Extent, edited: string, edits: readonly Edit[]): Extent {
+  if (extent.file !== edited) return extent;
+  return { file: edited, start: edits.reduce(moved, extent.start), end: edits.reduce(moved, extent.end) };
+}
+
+function declarationsHolding(extents: Map<string, Extent[]>, file: string, position: Position) {
+  return [...extents].flatMap(([key, list]) =>
+    list.filter((extent) => extent.file === file && holds(extent, position)).map(({ start }) => ({ key, start })),
+  );
+}
+
+function holds({ start, end }: Extent, position: Position): boolean {
+  return compare(start, position) <= 0 && compare(position, end) <= 0;
 }
 
 function compare(a: Position, b: Position): number {

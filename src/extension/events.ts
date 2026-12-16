@@ -67,14 +67,23 @@ function isText(value: unknown): value is string {
 
 function isTestLocation(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  const { className, method, case: test, dataSource, file, line, character } = value;
+  const { className, method, case: test, dataSource, file, extents } = value;
   return (
     [className, file].every(isText) &&
-    [line, character].every(isNumber) &&
+    isPosition(value) &&
     optional(method, isText) &&
     optional(test, isCase) &&
-    optional(dataSource, (value) => value === true)
+    optional(dataSource, (value) => value === true) &&
+    optional(extents, (list) => isList(list, isExtent))
   );
+}
+
+function isExtent(value: unknown): boolean {
+  return isRecord(value) && isText(value["file"]) && isPosition(value["start"]) && isPosition(value["end"]);
+}
+
+function isPosition(value: unknown): boolean {
+  return isRecord(value) && isNumber(value["line"]) && isNumber(value["character"]);
 }
 
 const detailTexts = ["message", "stackTrace", "output", "errors", "info"] satisfies (keyof Details)[];

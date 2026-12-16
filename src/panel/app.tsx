@@ -12,13 +12,17 @@ import { Toolbar } from "./toolbar.js";
 interface AppProps {
   state: PanelState;
   details: DetailsMessage | undefined;
+  reveal: { key: string } | undefined;
   send: Send;
   saved: Saved;
   save: (saved: Saved) => void;
 }
 
-export function App({ state, details, send, saved, save }: AppProps) {
+export function App({ state, details, reveal, send, saved, save }: AppProps) {
   const [selected, select] = useState(saved.selected);
+  useEffect(() => {
+    if (reveal) select(reveal.key);
+  }, [reveal]);
   const [layout, setLayout] = useState(saved);
   useEffect(() => save({ ...layout, ...(selected !== undefined && { selected }) }), [layout, selected]);
   const beside = useBeside();

@@ -8,6 +8,9 @@
   "license": "MIT",
   "type": "module",
   "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onLanguage:csharp"
+  ],
   "files": [
     "LICENSE",
     "dist",
@@ -92,6 +95,26 @@
         "command": "casetree.goToDataSource",
         "title": "Go to Data Source",
         "category": "Casetree"
+      },
+      {
+        "command": "casetree.runTestAtCursor",
+        "title": "Run Test at Cursor",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.debugTestAtCursor",
+        "title": "Debug Test at Cursor",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.showTestInPanel",
+        "title": "Show Test in Panel",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.runPlace",
+        "title": "Run Tests Here",
+        "category": "Casetree"
       }
     ],
     "menus": {
@@ -132,6 +155,10 @@
         },
         {
           "command": "casetree.goToDataSource",
+          "when": "false"
+        },
+        {
+          "command": "casetree.runPlace",
           "when": "false"
         }
       ]

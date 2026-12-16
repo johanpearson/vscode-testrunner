@@ -30,8 +30,8 @@ internal static class TestReader
         return new LocatedClass(
             test,
             [
-                .. LocationOf(test.FullName, null, null, types.First().Locations),
-                .. methods.SelectMany(method => LocationOf(test.FullName, method.Symbol.Name, null, method.Symbol.Locations)),
+                .. WithExtents(LocationOf(test.FullName, null, null, types.First().Locations), types),
+                .. methods.SelectMany(method => WithExtents(LocationOf(test.FullName, method.Symbol.Name, null, method.Symbol.Locations), [method.Symbol])),
                 .. methods.SelectMany(method => method.Cases.SelectMany(found => LocationOf(
                     test.FullName,
                     method.Symbol.Name,
@@ -54,6 +54,19 @@ internal static class TestReader
         .Take(1)
         .Select(location => location.GetLineSpan())
         .Select(span => new TestLocation(className, method, span.Path, span.StartLinePosition.Line, span.StartLinePosition.Character, test));
+
+    // Each target framework has its own symbol for the same declaration.
+    private static IEnumerable<TestLocation> WithExtents(IEnumerable<TestLocation> locations, IEnumerable<ISymbol> symbols) => locations
+        .Select(location => location with
+        {
+            Extents = [.. symbols
+                .SelectMany(symbol => symbol.DeclaringSyntaxReferences)
+                .Select(reference => reference.GetSyntax().GetLocation().GetLineSpan())
+                .DistinctBy(span => (span.Path, span.StartLinePosition))
+                .Select(span => new Extent(span.Path, PositionOf(span.StartLinePosition), PositionOf(span.EndLinePosition)))],
+        });
+
+    private static Position PositionOf(Microsoft.CodeAnalysis.Text.LinePosition position) => new(position.Line, position.Character);
 
     private static IEnumerable<INamedTypeSymbol> Classes(INamespaceOrTypeSymbol container) => container.GetMembers()
         .OfType<INamespaceOrTypeSymbol>()

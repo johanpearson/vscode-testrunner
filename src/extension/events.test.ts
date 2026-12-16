@@ -14,12 +14,15 @@ const withCase = (item: Record<string, unknown>) =>
     project: { ...project, classes: [{ namespace: "", name: "T", methods: [{ name: "M", cases: [item] }] }] },
     locations: [],
   });
+const extent = { file: "a.cs", start: { line: 2, character: 4 }, end: { line: 3, character: 30 } };
 const locations: TestLocation[] = [
-  { className: "Shop.OrderTests", file: "a.cs", line: 1, character: 4 },
-  { className: "Shop.OrderTests", method: "Works", file: "a.cs", line: 3, character: 16 },
+  { className: "Shop.OrderTests", file: "a.cs", line: 1, character: 4, extents: [extent, { ...extent, file: "c.cs" }] },
+  { className: "Shop.OrderTests", method: "Works", file: "a.cs", line: 3, character: 16, extents: [extent] },
   { className: "Shop.OrderTests", method: "Adds", case: { name: "Adds(1)" }, file: "a.cs", line: 5, character: 4 },
   { className: "Shop.OrderTests", method: "Fed", dataSource: true, file: "b.cs", line: 9, character: 4 },
 ];
+const located = (location: Record<string, unknown>) =>
+  JSON.stringify({ kind: "project", project, locations: [{ ...locations[0], ...location }] });
 const result = { kind: "result", path: "a", className: "T", method: "M", status: "passed", duration: 1.5 } as const;
 
 const unreadable = [
@@ -41,18 +44,13 @@ const unreadable = [
     "a location without a line",
     JSON.stringify({ kind: "project", project, locations: [{ className: "T", file: "a.cs", character: 0 }] }),
   ],
-  [
-    "a location with a case without a name",
-    JSON.stringify({ kind: "project", project, locations: [{ ...locations[0], method: "M", case: {} }] }),
-  ],
-  [
-    "a location with a data source that is not true",
-    JSON.stringify({ kind: "project", project, locations: [{ ...locations[0], dataSource: false }] }),
-  ],
-  [
-    "a location with a method that is not text",
-    JSON.stringify({ kind: "project", project, locations: [{ ...locations[0], method: 1 }] }),
-  ],
+  ["a location with a case without a name", located({ method: "M", case: {} })],
+  ["a location with a data source that is not true", located({ dataSource: false })],
+  ["a location with a method that is not text", located({ method: 1 })],
+  ["a location with extents that are not a list", located({ extents: extent })],
+  ["an extent without an end", located({ extents: [{ ...extent, end: undefined }] })],
+  ["an extent with a start without a character", located({ extents: [{ ...extent, start: { line: 1 } }] })],
+  ["an extent without a file", located({ extents: [{ ...extent, file: undefined }] })],
   [
     "a method without cases",
     '{"kind":"project","project":{"path":"a","name":"a","classes":[{"namespace":"","name":"T","methods":[{"name":"M"}]}]},"locations":[]}',
