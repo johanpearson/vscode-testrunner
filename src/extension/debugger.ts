@@ -13,13 +13,22 @@ export class Debugger implements vscode.Disposable {
   constructor(private readonly panel: { readonly helper: Helper | undefined }) {
     this.ended = vscode.debug.onDidTerminateDebugSession(({ name, configuration }) => {
       const processId: unknown = configuration["processId"];
-      if (name.startsWith(prefix) && typeof processId === "number")
-        panel.helper?.send({ kind: "debugEnded", processId });
+      if (!name.startsWith(prefix) || typeof processId !== "number") return;
+      panel.helper?.send({ kind: "debugEnded", processId });
+      // VS Code shows Run and Debug during the session. The results are in Casetree.
+      void vscode.commands.executeCommand("casetree.panel.focus");
     });
   }
 
   attach({ processId, projectName }: AttachEvent): void {
-    const configuration = { type: "coreclr", request: "attach", name: `${prefix}${projectName}`, processId };
+    // The Debug Console would only show the modules that the test process loads.
+    const configuration = {
+      type: "coreclr",
+      request: "attach",
+      name: `${prefix}${projectName}`,
+      processId,
+      internalConsoleOptions: "neverOpen",
+    };
     void vscode.debug
       .startDebugging(undefined, configuration)
       .then(

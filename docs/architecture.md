@@ -513,6 +513,7 @@ sequenceDiagram
 - When the attach fails, the run problem is "The debugger could not attach: " and VS Code's message. VSTest then runs that project's tests without the debugger.
 - VS Code's Stop on an attach session only detaches, and the tests would go on. On `debugEnded` the helper therefore stops the run if that test process is still alive. If it has exited, the session ended because its project finished, and the run goes on. The command names the process, because the next project's process can already wait for the debugger when the previous session ends.
 - Casetree's Stop needs nothing new: ending the test process ends the debug session.
+- During a debug session VS Code shows Run and Debug, for the variables and the call stack. The Debug Console never opens, because for an attached test process it only lists the modules it loads. When our session ends, Casetree focuses its panel, so the results are in view. Agreed with the user after trying it.
 - Without `ms-dotnettools.csharp`, a Debug request starts nothing and VS Code shows a notification with an Install button.
 - Debugging uses the Debug configuration. The build already uses the default configuration, which is Debug. #21 must keep debugging on Debug when it adds the configuration setting.
 - The C# extension stops on failed assertions as "user-unhandled" exceptions. The README says how to turn that off in the Breakpoints view.
