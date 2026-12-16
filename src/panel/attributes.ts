@@ -1,5 +1,6 @@
-import { formatDuration } from "./duration.js";
-import type { CaseRow, MethodRow, Row, SectionRow, Status } from "./rows.js";
+import { formatDuration } from "../shared/duration.js";
+import type { Status } from "../shared/status.js";
+import type { CaseRow, MethodRow, Row, SectionRow } from "./rows.js";
 
 export const statusTexts: Record<Status, string> = {
   notRun: "not run",

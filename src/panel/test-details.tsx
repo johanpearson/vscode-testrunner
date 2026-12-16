@@ -2,7 +2,7 @@ import type { Details, Result } from "../shared/messages.js";
 import { statusTexts } from "./attributes.js";
 import { detailsSections } from "./details.js";
 import { Difference } from "./difference-view.js";
-import { formatDuration } from "./duration.js";
+import { formatDuration } from "../shared/duration.js";
 import { Icon } from "./icon.js";
 import type { CaseRow, MethodRow } from "./rows.js";
 import { Stack } from "./stack-view.js";

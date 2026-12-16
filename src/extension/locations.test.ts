@@ -153,6 +153,20 @@ describe("Locations", () => {
       ]);
     });
 
+    it("lists the places of a file that show a status, inline cases included", () => {
+      expect(
+        withDeclarations()
+          .marked(file)
+          .map(({ line, keys }) => [line, ...keys]),
+      ).toEqual([
+        [1, tests],
+        [5, ...worksKeys],
+        [4, `${tests}Works||Works(1)|`],
+        [10, "a.csproj|Shop.Tests+Inner|"],
+        [12, "a.csproj|Shop.Tests+Inner|Deep|"],
+      ]);
+    });
+
     it("moves declarations with edits", () => {
       const locations = withDeclarations();
       locations.edit(file, [edit([0, 0], [0, 0], "\n")]);

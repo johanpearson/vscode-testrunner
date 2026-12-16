@@ -1,18 +1,19 @@
 import * as vscode from "vscode";
 import type { RunAction, RunRequest } from "../shared/messages.js";
-import type { Locations, SourceLocation } from "./locations.js";
+import type { SourceLocation } from "./locations.js";
 import { menuContextOf } from "./menu.js";
+import type { Session } from "./session.js";
 
 // What the editor needs from the panel host. An interface, because main.ts imports this file.
 export interface Tests {
-  readonly session: { readonly locations: Locations; readonly state: { loading: boolean } } | undefined;
+  readonly session: Session | undefined;
   request(request: RunRequest): Promise<void>;
   reveal(key: string): Promise<void>;
 }
 
 type Keys = [string, ...string[]];
 
-// Only this file, main.ts and debugger.ts import vscode. Changed fires after each helper event but results.
+// Changed fires each time the panel's state is sent.
 export function editorParts(tests: Tests, changed: vscode.Event<void>): vscode.Disposable[] {
   const run = (request: RunAction) => tests.request(request);
   return [

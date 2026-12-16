@@ -31,6 +31,8 @@ Then open a folder with NUnit tests and select the Casetree icon in the sidebar.
 - In a C# file, **Run** above a class or a test runs it. A test that several classes inherit runs in each of them.
 - **Casetree: Run Test at Cursor** runs the test that the cursor is in, or its class when the cursor is between tests. **Casetree: Show Test in Panel** selects it in the panel.
 
+In a C# file, an icon beside each class, test and test case shows its last result. Hover over the name to see the result and how long it took. A failed test shows its message at the line that failed. After you edit a file, its icons are dimmed and its messages hidden until the tests run again.
+
 Casetree builds the projects before it runs them. A run that you start during another run waits for its turn.
 
 ## Debug tests

@@ -35,16 +35,25 @@ export class Locations {
       );
   }
 
+  // The classes and methods, which get links.
   places(file: string): Place[] {
-    const places = new Map<string, Place>();
-    for (const key of this.extents.keys()) {
+    return this.grouped({ file, keys: this.extents.keys() });
+  }
+
+  // The classes, methods and inline cases, which show a status.
+  marked(file: string): Place[] {
+    return this.grouped({ file, keys: this.tests.keys() });
+  }
+
+  private grouped({ file, keys }: { file: string; keys: Iterable<string> }): Place[] {
+    const located = [...keys].flatMap((key) => {
       const location = this.tests.get(key);
-      if (location?.file !== normalized(file)) continue;
-      const position = `${location.line}:${location.character}`;
-      const place = places.get(position) ?? { line: location.line, character: location.character, keys: [] };
-      places.set(position, { ...place, keys: [...place.keys, key] });
-    }
-    return [...places.values()];
+      return location?.file === normalized(file) ? [{ key, ...location }] : [];
+    });
+    return [...Map.groupBy(located, ({ line, character }) => `${line}:${character}`).values()].map((same) => ({
+      ...positionOf(same[0] ?? { line: 0, character: 0 }),
+      keys: same.map(({ key }) => key),
+    }));
   }
 
   // The keys of the innermost class or method whose declaration holds the position.
@@ -99,6 +108,8 @@ function moved(position: Position, { range: { start, end }, text }: Edit): Posit
   return { line, character: lineStart + (lines.at(-1)?.length ?? 0) + position.character - end.character };
 }
 
+const positionOf = ({ line, character }: Position): Position => ({ line, character });
+
 function movedExtent(extent: Extent, edited: string, edits: readonly Edit[]): Extent {
   if (extent.file !== edited) return extent;
   return { file: edited, start: edits.reduce(moved, extent.start), end: edits.reduce(moved, extent.end) };
@@ -119,6 +130,6 @@ function compare(a: Position, b: Position): number {
 }
 
 // VS Code writes a Windows drive letter in lower case, .NET as it was given.
-function normalized(file: string): string {
+export function normalized(file: string): string {
   return file.replace(/^[A-Z]:/, (drive) => drive.toLowerCase());
 }
