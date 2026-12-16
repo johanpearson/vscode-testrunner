@@ -96,6 +96,13 @@ describe("Locations", () => {
         { file, ...at(21, 4) },
       ]);
     });
+
+    it("lists the cases written out in them as places that show a status, but not their declarations", () => {
+      expect(withSources().marked(file)).toEqual([
+        { ...at(1, 0), keys: ["a.csproj|Shop.Tests|"] },
+        { ...at(21, 8), keys: [`${fed}|x|`] },
+      ]);
+    });
   });
   describe("declarations", () => {
     const part = "c:\\shop\\Tests.Part.cs";
@@ -123,6 +130,7 @@ describe("Locations", () => {
         declared("Shop.Tests", undefined, [1, 13], span([0, 0], [20, 1]), span([0, 0], [3, 1], part)),
         declared("Shop.Tests", "Works", [5, 16], works),
         { className: "Shop.Tests", method: "Works", case: { name: "Works(1)" }, file, line: 4, character: 5 },
+        { className: "Shop.Tests", method: "Fed", case: { name: "x" }, dataSource: true, file, line: 7, character: 8 },
         declared("Shop.Tests+Inner", undefined, [10, 17], span([9, 4], [15, 5])),
         declared("Shop.Tests+Inner", "Deep", [12, 20], span([11, 8], [13, 9])),
         declared("Shop.Other", "Works", [5, 16], works),
@@ -133,7 +141,8 @@ describe("Locations", () => {
     const worksKeys = [`${tests}Works|`, "a.csproj|Shop.Other|Works|"];
 
     it.each([
-      ["a method from its attribute", file, at(4, 6), worksKeys],
+      ["an inline case from anywhere on its line", file, at(4, 0), [`${tests}Works||Works(1)|`]],
+      ["a case written out in a data source from its line", file, at(7, 30), [`${tests}Fed||x|`]],
       ["a method from its body, with every class that inherits it", file, at(6, 0), worksKeys],
       ["a class between its methods", file, at(8, 0), [tests]],
       ["the innermost method of a nested class", file, at(12, 25), ["a.csproj|Shop.Tests+Inner|Deep|"]],
@@ -164,6 +173,7 @@ describe("Locations", () => {
         [4, `${tests}Works||Works(1)|`],
         [10, "a.csproj|Shop.Tests+Inner|"],
         [12, "a.csproj|Shop.Tests+Inner|Deep|"],
+        [7, `${tests}Fed||x|`],
       ]);
     });
 

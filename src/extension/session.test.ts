@@ -283,6 +283,11 @@ const commands: { name: string; inputs: Inputs; sent: HelperCommand[] }[] = [
   },
   { name: "runs one case", inputs: [...withCases, run(caseKey("Adds(2)"))], sent: [runs(orders(adds(adds2)))] },
   {
+    name: "runs the method of a case that is not known before its first run",
+    inputs: [...withCases, run(caseKey("10% off"))],
+    sent: [runs(orders(adds()))],
+  },
+  {
     name: "runs one of the cases with the same name",
     inputs: [...withCases, run(caseKey("Same#2"))],
     sent: [runs(orders(adds(same2)))],

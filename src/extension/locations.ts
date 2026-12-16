@@ -1,4 +1,4 @@
-import { locationKey, prefixesOf, projectKey } from "../shared/keys.js";
+﻿import { locationKey, prefixesOf, projectKey } from "../shared/keys.js";
 import type { Extent, Position, TestLocation } from "../shared/messages.js";
 
 export type { Position };
@@ -18,9 +18,11 @@ export class Locations {
   private readonly tests = new Map<string, SourceLocation>();
   private readonly sources = new Map<string, SourceLocation>();
   private readonly extents = new Map<string, Extent[]>();
+  // The cases with a place of their own.
+  private readonly cases = new Set<string>();
 
   replace(path: string, locations: TestLocation[]): void {
-    for (const map of [this.tests, this.sources, this.extents])
+    for (const map of [this.tests, this.sources, this.extents, this.cases])
       for (const key of map.keys()) if (key.startsWith(projectKey({ path }))) map.delete(key);
     for (const location of locations) this.add(path, location);
   }
@@ -28,6 +30,7 @@ export class Locations {
   private add(path: string, { file, line, character, dataSource, extents, ...test }: TestLocation): void {
     const key = locationKey(path, test);
     (dataSource ? this.sources : this.tests).set(key, { file: normalized(file), line, character });
+    if (test.case) this.cases.add(key);
     if (extents)
       this.extents.set(
         key,
@@ -40,14 +43,14 @@ export class Locations {
     return this.grouped({ file, keys: this.extents.keys() });
   }
 
-  // The classes, methods and inline cases, which show a status.
+  // The classes, methods and cases, inline or written out in a data source, which show a status.
   marked(file: string): Place[] {
-    return this.grouped({ file, keys: this.tests.keys() });
+    return this.grouped({ file, keys: new Set([...this.tests.keys(), ...this.cases]) });
   }
 
   private grouped({ file, keys }: { file: string; keys: Iterable<string> }): Place[] {
     const located = [...keys].flatMap((key) => {
-      const location = this.tests.get(key);
+      const location = this.tests.get(key) ?? this.sources.get(key);
       return location?.file === normalized(file) ? [{ key, ...location }] : [];
     });
     return [...Map.groupBy(located, ({ line, character }) => `${line}:${character}`).values()].map((same) => ({
@@ -56,8 +59,10 @@ export class Locations {
     }));
   }
 
-  // The keys of the innermost class or method whose declaration holds the position.
+  // The keys of the cases on the position's line, else of the innermost class or method whose declaration holds it.
   at(file: string, position: Position): string[] {
+    const onLine = this.grouped({ file, keys: this.cases }).filter(({ line }) => line === position.line);
+    if (onLine.length > 0) return onLine.flatMap(({ keys }) => keys);
     const holding = declarationsHolding(this.extents, normalized(file), position);
     const [innermost] = holding.toSorted((a, b) => compare(b.start, a.start));
     return holding.filter(({ start }) => innermost && compare(start, innermost.start) === 0).map(({ key }) => key);
@@ -66,6 +71,12 @@ export class Locations {
   // A case without a place of its own is found at its method, the nearest part that has one.
   get(key: string): SourceLocation | undefined {
     return nearest(this.tests, prefixesOf(key));
+  }
+
+  // Where a test is, and its line in a data source, whose edits can change it.
+  files(key: string): string[] {
+    const places = [this.get(key), this.cases.has(key) ? this.sources.get(key) : undefined];
+    return places.flatMap((place) => (place ? [place.file] : []));
   }
 
   // The case, else its method, else its class.

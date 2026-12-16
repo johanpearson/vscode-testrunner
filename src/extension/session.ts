@@ -1,4 +1,4 @@
-import { prefixesOf, resultKey } from "../shared/keys.js";
+﻿import { prefixesOf, resultKey } from "../shared/keys.js";
 import type {
   Details,
   HelperCommand,
@@ -59,10 +59,10 @@ export class Session {
     this.editedAt.set(normalized(file), ++this.clock);
   }
 
-  // A result is outdated when its file was edited after it arrived, until the test runs again.
+  // A result is outdated when one of its files was edited after it arrived, until the test runs again.
   outdated(key: string): boolean {
-    const file = this.locations.get(key)?.file;
-    return file !== undefined && (this.editedAt.get(file) ?? 0) > (this.resultAt.get(key) ?? Infinity);
+    const arrived = this.resultAt.get(key) ?? Infinity;
+    return this.locations.files(key).some((file) => (this.editedAt.get(file) ?? 0) > arrived);
   }
 
   receive(event: SessionEvent): HelperCommand | undefined {
@@ -133,7 +133,8 @@ export class Session {
 
   private testsOf(request: TestRequest): QueuedRun {
     const debug = request.kind === "repeatLast" ? this.lastDebug : request.kind === "run" && request.debug === true;
-    return { ...runOf(this.state.projects, wantedBy(request, this.state.results, this.lastRunKeys)), debug };
+    const known = withUnknownCasesAsMethods(request, testKeys(this.state.projects));
+    return { ...runOf(this.state.projects, wantedBy(known, this.state.results, this.lastRunKeys)), debug };
   }
 
   private start(): HelperCommand | undefined {
@@ -191,6 +192,16 @@ function wantedBy(request: TestRequest, results: TestsState["results"], lastRunK
     repeatLast: (key) => prefixesOf(key).some((prefix) => lastRunKeys.has(prefix)),
   };
   return wanted[request.kind];
+}
+
+// A case read from a data source is known only after its method has run, so its method runs instead.
+function withUnknownCasesAsMethods(request: TestRequest, keys: string[]): TestRequest {
+  if (request.kind !== "run") return request;
+  const known = (prefix: string) => keys.some((key) => key.startsWith(prefix));
+  return {
+    ...request,
+    prefixes: request.prefixes.map((prefix) => (known(prefix) ? prefix : (prefixesOf(prefix)[2] ?? prefix))),
+  };
 }
 
 function runOf(projects: TestProject[], wanted: (key: string) => boolean): Omit<QueuedRun, "debug"> {

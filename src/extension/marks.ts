@@ -73,7 +73,8 @@ const testsAt = ({ keys }: Place, tests: Test[]): Test[] =>
 function iconOf(session: Session, place: Place, tests: Test[]): Icon {
   const { results, pending } = session.state;
   const status = combined([
-    ...place.keys.flatMap((key) => pending[key] ?? []),
+    // A data case is not known before its method's first run, which is pending as the method.
+    ...place.keys.flatMap((key) => prefixesOf(key).flatMap((prefix) => pending[prefix] ?? [])),
     ...tests.map(({ key }) => pending[key] ?? results[key]?.status ?? "notRun"),
   ]);
   const durations = tests.flatMap(({ key }) => results[key]?.duration ?? []);
