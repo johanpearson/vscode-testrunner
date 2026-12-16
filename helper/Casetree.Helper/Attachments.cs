@@ -10,13 +10,20 @@ internal sealed class Attachments
 
     public void Answer(AttachedCommand answer) => answers.Writer.TryWrite(answer);
 
-    /// <summary>The next answer, or null when VSTest or a stop ends the wait.</summary>
-    public AttachedCommand? Next(CancellationToken vstest, CancellationToken stop)
+    /// <summary>The answer for the test process, or null when VSTest or a stop ends the wait. A late answer for an earlier process is dropped.</summary>
+    public AttachedCommand? Next(int processId, CancellationToken vstest, CancellationToken stop)
     {
         using var either = CancellationTokenSource.CreateLinkedTokenSource(vstest, stop);
         try
         {
-            return answers.Reader.ReadAsync(either.Token).AsTask().GetAwaiter().GetResult();
+            AttachedCommand answer;
+            do
+            {
+                answer = answers.Reader.ReadAsync(either.Token).AsTask().GetAwaiter().GetResult();
+            }
+            while (answer.ProcessId != processId);
+
+            return answer;
         }
         catch (OperationCanceledException)
         {

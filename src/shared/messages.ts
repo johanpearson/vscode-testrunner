@@ -4,7 +4,7 @@ export type HelperCommand =
   | { kind: "open"; folder: string }
   | { kind: "run"; projects: TestProject[]; debug?: true } // only the classes and methods to run
   | { kind: "stop" }
-  | { kind: "attached"; error?: string } // the answer to attach, with VS Code's message when the debugger could not attach
+  | { kind: "attached"; processId: number; error?: string } // the answer to attach for that process, with VS Code's message when the debugger could not attach
   | { kind: "debugEnded"; processId: number }; // the debug session of this test process ended
 
 export type HelperEvent =

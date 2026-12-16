@@ -37,7 +37,7 @@ export class Debugger implements vscode.Disposable {
         (started) => (started ? {} : { error: "VS Code could not start the debugger." }),
         (error: unknown) => ({ error: String(error) }),
       )
-      .then((answer) => this.panel.helper?.send({ kind: "attached", ...answer }));
+      .then((answer) => this.panel.helper?.send({ kind: "attached", processId, ...answer }));
   }
 
   // A debug request needs the C# extension. Without it, nothing starts and VS Code offers to install it.

@@ -26,7 +26,7 @@ internal sealed class DebugLauncher(
     public bool AttachDebuggerToProcess(AttachDebuggerInfo attachDebuggerInfo, CancellationToken cancellationToken)
     {
         write(new AttachEvent(attachDebuggerInfo.ProcessId, NameOf(attachDebuggerInfo.Sources ?? [])));
-        return attachments.Next(cancellationToken, stop) switch
+        return attachments.Next(attachDebuggerInfo.ProcessId, cancellationToken, stop) switch
         {
             { Error: null } => true,
             { Error: var error } => Failed(error),

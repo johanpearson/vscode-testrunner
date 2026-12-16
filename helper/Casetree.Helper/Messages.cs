@@ -21,7 +21,7 @@ internal sealed record RunCommand(IReadOnlyList<TestProject> Projects, bool Debu
 internal sealed record StopCommand : Command;
 
 // The answer to an attach event. Error is VS Code's message when the debugger could not attach.
-internal sealed record AttachedCommand(string? Error = null) : Command;
+internal sealed record AttachedCommand(int ProcessId, string? Error = null) : Command;
 
 // The extension's debug session of this test process ended.
 internal sealed record DebugEndedCommand(int ProcessId) : Command;
