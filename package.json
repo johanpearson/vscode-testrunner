@@ -49,6 +49,11 @@
         "category": "Casetree"
       },
       {
+        "command": "casetree.debug",
+        "title": "Debug Tests...",
+        "category": "Casetree"
+      },
+      {
         "command": "casetree.runAll",
         "title": "Run All Tests",
         "category": "Casetree"

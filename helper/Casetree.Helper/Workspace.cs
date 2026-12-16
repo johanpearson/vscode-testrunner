@@ -36,17 +36,22 @@ internal sealed class Workspace(string folder, string sdk, Action<Event> write)
     }
 
     /// <summary>Always ends with one finished event, also when the run is stopped or fails.</summary>
-    public async Task Run(IReadOnlyList<TestProject> selected, CancellationToken stop)
+    public async Task Run(IReadOnlyList<TestProject> selected, Attachments? debugger, CancellationToken stop)
     {
         Log.Write($"Run started {DateTime.Now:yyyy-MM-dd}");
         try
         {
             var runs = await Build(selected, stop);
+            if (debugger is not null)
+            {
+                runs = [.. runs.Select(run => run with { Assemblies = TargetFrameworks.Newest(run.Assemblies) })];
+            }
+
             if (runs.Count > 0)
             {
                 write(new PhaseEvent(RunPhase.Testing));
                 Log.Write($"Starting VSTest from {sdk}");
-                new TestRun(runs, write, Discovered, stop).Run(Path.Combine(sdk, "vstest.console.dll"));
+                new TestRun(runs, write, Discovered, debugger, stop).Run(Path.Combine(sdk, "vstest.console.dll"));
             }
         }
         catch (Exception) when (stop.IsCancellationRequested)

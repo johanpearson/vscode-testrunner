@@ -20,6 +20,7 @@ if (await NewestSdk() is not { } sdk)
 Workspace? workspace = null;
 var running = Task.CompletedTask;
 var stop = new CancellationTokenSource();
+var attachments = new Attachments();
 // The work is done in the background, so that a stop command gets through.
 while (await input.ReadLineAsync() is { } line)
 {
@@ -34,9 +35,15 @@ while (await input.ReadLineAsync() is { } line)
             case RunCommand run when workspace is { } current:
                 stop = new CancellationTokenSource();
                 var token = stop.Token;
-                running = Task.Run(() => current.Run(run.Projects, token));
+                running = Task.Run(() => current.Run(run.Projects, run.Debug ? attachments : null, token));
                 break;
             case StopCommand:
+                await stop.CancelAsync();
+                break;
+            case AttachedCommand answer:
+                attachments.Answer(answer);
+                break;
+            case DebugEndedCommand ended when Attachments.Detached(ended.ProcessId):
                 await stop.CancelAsync();
                 break;
         }

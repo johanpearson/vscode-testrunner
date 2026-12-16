@@ -3,7 +3,7 @@ import type {
   Case,
   Details,
   HelperCommand,
-  HelperEvent,
+  SessionEvent,
   Outcome,
   ResultEvent,
   RunRequest,
@@ -24,13 +24,13 @@ const a = project("a", "One", "Two");
 const b = project("b", "Three");
 const [one, two, three] = ["a|Shop.Orders|One|", "a|Shop.Orders|Two|", "b|Shop.Orders|Three|"];
 
-const projectEvent = (item: TestProject, locations: TestLocation[] = []): HelperEvent => ({
+const projectEvent = (item: TestProject, locations: TestLocation[] = []): SessionEvent => ({
   kind: "project",
   project: item,
   locations,
 });
-const loading: HelperEvent[] = [a, b].map((item) => projectEvent(item));
-const loaded: HelperEvent[] = [...loading, { kind: "loaded" }];
+const loading: SessionEvent[] = [a, b].map((item) => projectEvent(item));
+const loaded: SessionEvent[] = [...loading, { kind: "loaded" }];
 
 // A method with cases, two of them with the same name, beside a plain test.
 const adds1: Case = { name: "Adds(1)" };
@@ -44,10 +44,10 @@ const orders = (...methods: TestMethod[]): TestProject => ({
   classes: [{ namespace: "Shop", name: "Orders", methods }],
 });
 const c = orders(adds(adds1, adds2, same, same2), ...plain("Ships"));
-const withCases: HelperEvent[] = [projectEvent(c), { kind: "loaded" }];
+const withCases: SessionEvent[] = [projectEvent(c), { kind: "loaded" }];
 const caseKey = (key: string) => `c|Shop.Orders|Adds||${key}|`;
 const ships = "c|Shop.Orders|Ships|";
-const caseResult = (test: Case, status: "running" | Outcome): HelperEvent => ({
+const caseResult = (test: Case, status: "running" | Outcome): SessionEvent => ({
   kind: "result",
   path: "c",
   className: "Shop.Orders",
@@ -56,9 +56,10 @@ const caseResult = (test: Case, status: "running" | Outcome): HelperEvent => ({
   status,
   duration: 2,
 });
-const finished: HelperEvent = { kind: "finished" };
+const finished: SessionEvent = { kind: "finished" };
 const runAll: RunRequest = { kind: "run", prefix: "" };
 const run = (prefix: string): RunRequest => ({ kind: "run", prefix });
+const debugAll: RunRequest = { kind: "run", prefix: "", debug: true };
 const result = (method: string, status: "running" | Outcome, duration = 5): ResultEvent => ({
   kind: "result",
   path: "a",
@@ -69,13 +70,13 @@ const result = (method: string, status: "running" | Outcome, duration = 5): Resu
 });
 
 // Gives all inputs to a new session and returns its last state and every command it sent.
-function after(...inputs: (HelperEvent | RunRequest)[]) {
+function after(...inputs: (SessionEvent | RunRequest)[]) {
   const session = new Session();
   const sent = inputs.map((input) => give(session, input)).filter((command) => command !== undefined);
   return { session, state: session.state, sent };
 }
 
-function give(session: Session, input: HelperEvent | RunRequest): HelperCommand | undefined {
+function give(session: Session, input: SessionEvent | RunRequest): HelperCommand | undefined {
   switch (input.kind) {
     case "run":
     case "rerunFailed":
@@ -88,8 +89,9 @@ function give(session: Session, input: HelperEvent | RunRequest): HelperCommand 
 }
 
 const runs = (...projects: TestProject[]): HelperCommand => ({ kind: "run", projects });
+const debugs = (...projects: TestProject[]): HelperCommand => ({ kind: "run", projects, debug: true });
 
-type Inputs = (HelperEvent | RunRequest)[];
+type Inputs = (SessionEvent | RunRequest)[];
 
 const states: { name: string; inputs: Inputs; expected: Partial<TestsState> }[] = [
   { name: "adds projects while loading", inputs: loading, expected: { loading: true, projects: [a, b] } },
@@ -124,6 +126,11 @@ const states: { name: string; inputs: Inputs; expected: Partial<TestsState> }[] 
       pending: { [one]: "queued", [two]: "queued" },
       canRepeat: true,
     },
+  },
+  {
+    name: "says that the run debugs",
+    inputs: [...loaded, debugAll],
+    expected: { run: { phase: "building", failed: false, projects: 2, tests: 3, debug: true } },
   },
   {
     name: "follows the tests while they run",
@@ -240,6 +247,17 @@ const commands: { name: string; inputs: Inputs; sent: HelperCommand[] }[] = [
     ],
     sent: [runs(a, b), runs(a), runs(project("a", "Two"))],
   },
+  { name: "debugs everything", inputs: [...loaded, debugAll], sent: [debugs(a, b)] },
+  {
+    name: "repeats a debug run with the debugger",
+    inputs: [...loaded, debugAll, finished, { kind: "repeatLast" }],
+    sent: [debugs(a, b), debugs(a, b)],
+  },
+  {
+    name: "reruns failed tests without the debugger",
+    inputs: [...loaded, debugAll, result("Two", "failed"), finished, { kind: "rerunFailed" }],
+    sent: [debugs(a, b), runs(project("a", "Two"))],
+  },
   { name: "has no run to repeat", inputs: [...loaded, { kind: "repeatLast" }], sent: [] },
   {
     name: "repeats a method with the cases it got since",
@@ -279,7 +297,7 @@ const commands: { name: string; inputs: Inputs; sent: HelperCommand[] }[] = [
 ];
 
 const failure: Details = { message: "Expected 1", stackTrace: "at One()", output: "hi" };
-const withDetails = (status: Outcome, details: Details): HelperEvent => ({ ...result("One", status), details });
+const withDetails = (status: Outcome, details: Details): SessionEvent => ({ ...result("One", status), details });
 
 const details: { name: string; inputs: Inputs; expected: Details | undefined }[] = [
   { name: "keeps the details of a result", inputs: [withDetails("failed", failure)], expected: failure },

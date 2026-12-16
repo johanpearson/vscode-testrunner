@@ -57,7 +57,8 @@ internal sealed class Builder(string folder)
             <!-- The session ID makes MSBuild read each project again after its restore, as "dotnet build" does. -->
             <MSBuild Projects="@(Tests)" Targets="Restore" ContinueOnError="ErrorAndContinue"
               Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
-            <MSBuild Projects="@(Tests)" BuildInParallel="true" ContinueOnError="ErrorAndContinue" />
+            <!-- Debug, as the projects were loaded. -->
+            <MSBuild Projects="@(Tests)" BuildInParallel="true" ContinueOnError="ErrorAndContinue" Properties="Configuration=Debug" />
           </Target>
         </Project>
         """;

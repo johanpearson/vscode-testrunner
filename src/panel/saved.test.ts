@@ -13,15 +13,19 @@ describe("savedOf", () => {
     },
     {
       name: "a full state",
-      value: { collapsed: ["a"], below: 0.3, beside: 0.7 },
-      saved: { collapsed: ["a"], below: 0.3, beside: 0.7 },
+      value: { collapsed: ["a"], below: 0.3, beside: 0.7, selected: "a|" },
+      saved: { collapsed: ["a"], below: 0.3, beside: 0.7, selected: "a|" },
     },
     {
       name: "sizes outside the limits",
       value: { collapsed: [], below: 0.05, beside: 0.95 },
       saved: { ...defaults, below: 0.2, beside: 0.8 },
     },
-    { name: "values of the wrong type", value: { collapsed: "a", below: "0.3", beside: null }, saved: defaults },
+    {
+      name: "values of the wrong type",
+      value: { collapsed: "a", below: "0.3", beside: null, selected: 1 },
+      saved: defaults,
+    },
   ])("reads $name", ({ value, saved }) => {
     expect(savedOf(value)).toEqual(saved);
   });

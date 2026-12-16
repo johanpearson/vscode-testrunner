@@ -9,14 +9,22 @@ namespace Casetree.Helper;
 [JsonDerivedType(typeof(OpenCommand), "open")]
 [JsonDerivedType(typeof(RunCommand), "run")]
 [JsonDerivedType(typeof(StopCommand), "stop")]
+[JsonDerivedType(typeof(AttachedCommand), "attached")]
+[JsonDerivedType(typeof(DebugEndedCommand), "debugEnded")]
 internal abstract record Command;
 
 internal sealed record OpenCommand(string Folder) : Command;
 
 // The projects have only the classes and methods to run.
-internal sealed record RunCommand(IReadOnlyList<TestProject> Projects) : Command;
+internal sealed record RunCommand(IReadOnlyList<TestProject> Projects, bool Debug = false) : Command;
 
 internal sealed record StopCommand : Command;
+
+// The answer to an attach event. Error is VS Code's message when the debugger could not attach.
+internal sealed record AttachedCommand(int ProcessId, string? Error = null) : Command;
+
+// The extension's debug session of this test process ended.
+internal sealed record DebugEndedCommand(int ProcessId) : Command;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(ProjectEvent), "project")]
@@ -26,6 +34,7 @@ internal sealed record StopCommand : Command;
 [JsonDerivedType(typeof(ResultEvent), "result")]
 [JsonDerivedType(typeof(RunProblemEvent), "runProblem")]
 [JsonDerivedType(typeof(FinishedEvent), "finished")]
+[JsonDerivedType(typeof(AttachEvent), "attach")]
 internal abstract record Event;
 
 internal sealed record ProjectEvent(TestProject Project, IReadOnlyList<TestLocation> Locations) : Event;
@@ -57,6 +66,9 @@ internal sealed record Details(
 internal sealed record RunProblemEvent(string Message) : Event;
 
 internal sealed record FinishedEvent : Event;
+
+// A test process waits for the debugger.
+internal sealed record AttachEvent(int ProcessId, string ProjectName) : Event;
 
 internal enum RunPhase
 {

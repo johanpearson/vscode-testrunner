@@ -2,12 +2,13 @@
 
 A VS Code extension that finds and runs the C# tests in your solution. The list is read directly from the source code.
 
-Casetree is in early development. This version lists and runs NUnit tests on VSTest.
+Casetree is in early development. This version lists, runs and debugs NUnit tests on VSTest.
 
 ## Requirements
 
 - VS Code 1.100 or later
 - The .NET 10 SDK or later. Your test projects can target .NET 8 or later.
+- Microsoft's C# extension, only to debug tests. C# Dev Kit is not needed.
 
 ## Build and install
 
@@ -29,6 +30,15 @@ Then open a folder with NUnit tests and select the Casetree icon in the sidebar.
 - **Casetree: Run Tests...** in the Command Palette lists every project, namespace, class and test.
 
 Casetree builds the projects before it runs them. A run that you start during another run waits for its turn.
+
+## Debug tests
+
+- Point at a class or a test to see its debug button, beside the run button.
+- **Casetree: Debug Tests...** in the Command Palette lists every project, namespace, class and test.
+
+Casetree attaches Microsoft's C# debugger to each test process before its first test, so breakpoints in tests and in your own code are hit. Projects are debugged one at a time, and a project with several target frameworks only on its newest. Stopping the debugger stops the run.
+
+The debugger also stops at every failed assertion, because the test framework catches the exception in its own code. To turn that off, clear **User-Unhandled Exceptions** under **Breakpoints** in the Run and Debug view.
 
 ## Privacy
 

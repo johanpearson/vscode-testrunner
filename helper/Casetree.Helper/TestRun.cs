@@ -13,19 +13,20 @@ internal sealed record FoundCase(MethodId Method, Case? Case);
 
 /// <summary>One run in VSTest. This is the only code that uses VSTest.</summary>
 /// <param name="discovered">Gets the cases that VSTest lists for a project, before they run.</param>
+/// <param name="debugger">The test processes to attach the debugger to, in a debug run.</param>
 internal sealed class TestRun(
     IReadOnlyList<ProjectRun> projects,
     Action<Event> write,
     Action<string, ILookup<MethodId, Case>> discovered,
+    Attachments? debugger,
     CancellationToken stop)
     : ITestDiscoveryEventsHandler2, ITestRunEventsHandler
 {
     // shortcut: the limit is fixed, read it from a setting when there are settings (#21)
-    private static readonly string Settings = $"""
-        <RunSettings><RunConfiguration>
-          <MaxCpuCount>{Math.Min(4, Environment.ProcessorCount)}</MaxCpuCount>
-        </RunConfiguration></RunSettings>
-        """;
+    private static readonly string Settings = SettingsFor(Math.Min(4, Environment.ProcessorCount));
+
+    // A debug run attaches to one test process at a time.
+    private static readonly string DebugSettings = SettingsFor(1);
 
     // VSTest runs nothing at all if it cannot start one of the assemblies, for example a library.
     private readonly Dictionary<string, MethodMatcher> matchers = projects
@@ -77,7 +78,15 @@ internal sealed class TestRun(
             ReportMissing();
             if (cases.Count > 0)
             {
-                console.RunTests(cases.Select(test => test.Test), Settings, this);
+                var tests = cases.Select(test => test.Test);
+                if (debugger is null)
+                {
+                    console.RunTests(tests, Settings, this);
+                }
+                else
+                {
+                    console.RunTestsWithCustomTestHost(tests, DebugSettings, this, new DebugLauncher(projects, write, debugger, stop));
+                }
             }
 
             stop.ThrowIfCancellationRequested();
@@ -243,4 +252,9 @@ internal sealed class TestRun(
         _ => TestStatus.Skipped,
     };
 
+    private static string SettingsFor(int processes) => $"""
+        <RunSettings><RunConfiguration>
+          <MaxCpuCount>{processes}</MaxCpuCount>
+        </RunConfiguration></RunSettings>
+        """;
 }

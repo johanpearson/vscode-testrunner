@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import type { HelperCommand, HelperEvent } from "../shared/messages.js";
+import type { AttachEvent, HelperCommand, SessionEvent } from "../shared/messages.js";
 import { parseHelperEvent } from "./events.js";
 
 export interface Helper {
@@ -10,8 +10,9 @@ export interface Helper {
 
 interface HelperOptions {
   command: [string, ...string[]];
-  onEvent: (event: HelperEvent) => void;
+  onEvent: (event: SessionEvent) => void;
   log?: { appendLine(line: string): void }; // gets each line the helper writes to standard error
+  debugger?: { attach(event: AttachEvent): void };
   onStopped: (message: string) => void;
 }
 
@@ -20,7 +21,13 @@ const missingSdk = "Casetree needs the .NET 10 SDK or later. Install it from htt
 // The dotnet command exits with one of these when the .NET version the helper needs is not installed.
 const missingRuntimeCodes = [150, 0x80008096];
 
-export function startHelper({ command: [file, ...args], onEvent, log, onStopped }: HelperOptions): Helper {
+export function startHelper({
+  command: [file, ...args],
+  onEvent,
+  log,
+  debugger: debug,
+  onStopped,
+}: HelperOptions): Helper {
   const child = spawn(file, args, { windowsHide: true });
   let disposed = false;
   let lastError = "";
@@ -31,7 +38,10 @@ export function startHelper({ command: [file, ...args], onEvent, log, onStopped 
   };
 
   createInterface(child.stdout).on("line", (line) => {
-    if (!disposed) onEvent(parseHelperEvent(line));
+    const event = parseHelperEvent(line);
+    if (disposed) return;
+    if (event.kind === "attach") debug?.attach(event);
+    else onEvent(event);
   });
   createInterface(child.stderr).on("line", (line) => {
     lastError = line || lastError;

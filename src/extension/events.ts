@@ -34,6 +34,7 @@ const isEvent: Record<HelperEvent["kind"], (event: Record<string, unknown>) => b
     optional(event["details"], isDetails),
   runProblem: (event) => isText(event["message"]),
   finished: () => true,
+  attach: (event) => isNumber(event["processId"]) && isText(event["projectName"]),
 };
 
 export function parseHelperEvent(line: string): HelperEvent {

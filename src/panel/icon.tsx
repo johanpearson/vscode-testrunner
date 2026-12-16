@@ -12,6 +12,7 @@ const paths = {
   skipped: "M4 3l5 5-5 5M12 3v10",
   chevron: "M6 4l4 4-4 4",
   run: "M5 3l8 5-8 5z",
+  debug: "M3 3l7 5-7 5zM13 10.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3",
   runAll: "M2 3l6 5-6 5zM8 3l6 5-6 5z",
   rerunFailed: "M13 5A6 6 0 1 0 14 9M13 2v3h-3M6 7l4 4M10 7l-4 4",
   repeat: "M13 5A6 6 0 1 0 14 9M13 2v3h-3",

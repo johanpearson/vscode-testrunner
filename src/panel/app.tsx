@@ -18,9 +18,9 @@ interface AppProps {
 }
 
 export function App({ state, details, send, saved, save }: AppProps) {
-  const [selected, select] = useState<string>();
+  const [selected, select] = useState(saved.selected);
   const [layout, setLayout] = useState(saved);
-  useEffect(() => save(layout), [layout]);
+  useEffect(() => save({ ...layout, ...(selected !== undefined && { selected }) }), [layout, selected]);
   const beside = useBeside();
   const side: Side = beside ? "beside" : "below";
   useEffect(() => {
@@ -44,7 +44,7 @@ export function App({ state, details, send, saved, save }: AppProps) {
         <div class="split" style={{ "--details": `${layout[side] * 100}%` }}>
           <TestList
             tests={state}
-            run={(prefix) => send({ kind: "run", prefix })}
+            run={send}
             open={(key) => send({ kind: "open", key })}
             selected={selected}
             select={select}

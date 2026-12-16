@@ -2,8 +2,10 @@
 
 export type HelperCommand =
   | { kind: "open"; folder: string }
-  | { kind: "run"; projects: TestProject[] } // only the classes and methods to run
-  | { kind: "stop" };
+  | { kind: "run"; projects: TestProject[]; debug?: true } // only the classes and methods to run
+  | { kind: "stop" }
+  | { kind: "attached"; processId: number; error?: string } // the answer to attach for that process, with VS Code's message when the debugger could not attach
+  | { kind: "debugEnded"; processId: number }; // the debug session of this test process ended
 
 export type HelperEvent =
   | { kind: "project"; project: TestProject; locations: TestLocation[] } // replaces the project with the same path
@@ -12,7 +14,11 @@ export type HelperEvent =
   | { kind: "phase"; phase: RunPhase }
   | ResultEvent
   | { kind: "runProblem"; message: string }
-  | { kind: "finished" }; // exactly one for each run, also when it was stopped
+  | { kind: "finished" } // exactly one for each run, also when it was stopped
+  | { kind: "attach"; processId: number; projectName: string }; // a test process waits for the debugger
+
+export type AttachEvent = Extract<HelperEvent, { kind: "attach" }>;
+export type SessionEvent = Exclude<HelperEvent, AttachEvent>; // the debugger gets the attach events
 
 export interface ResultEvent {
   kind: "result";
@@ -39,6 +45,7 @@ export type RunPhase = "building" | "testing";
 export interface Run {
   phase: RunPhase;
   failed: boolean;
+  debug?: true;
   // Both counted when the run starts. A method with cases counts each case.
   projects: number;
   tests: number;
@@ -102,8 +109,9 @@ export type PanelState =
   { kind: "noFolder" } | { kind: "untrusted" } | { kind: "stopped"; message: string } | TestsState;
 
 // The prefix selects every test whose key starts with it.
+export type RunAction = Extract<RunRequest, { kind: "run" }>;
 export type RunRequest =
-  { kind: "run"; prefix: string } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
+  { kind: "run"; prefix: string; debug?: true } | { kind: "rerunFailed" } | { kind: "repeatLast" } | { kind: "stop" };
 
 export type PanelMessage =
   | { kind: "ready" | "restart" | "trust" | "openFolder" | "showOutput" }
