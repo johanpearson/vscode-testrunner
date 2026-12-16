@@ -1,7 +1,6 @@
 const assert = require("node:assert/strict");
-const { setTimeout: wait } = require("node:timers/promises");
 const vscode = require("vscode");
-const { openPanel } = require("./open.cjs");
+const { openPanel, waitForRun } = require("./open.cjs");
 
 // A passing test, because the debugger stops on a failing assertion.
 exports.run = async () => {
@@ -10,17 +9,11 @@ exports.run = async () => {
   const sessions = [];
   const started = vscode.debug.onDidStartDebugSession(({ name, type }) => sessions.push(`${type} ${name}`));
 
-  const casetree = vscode.extensions.getExtension("johanpearson.casetree").exports;
-  await casetree.run({ kind: "run", prefix: key, debug: true });
-  // The C# extension downloads its debugger on first start.
-  const deadline = Date.now() + 300_000;
-  while (casetree.state().run) {
-    assert(Date.now() < deadline, `The debug run did not finish: ${JSON.stringify(casetree.state())}`);
-    await wait(200);
-  }
+  await vscode.extensions.getExtension("johanpearson.casetree").exports.run({ kind: "run", prefix: key, debug: true });
+  // The C# extension can take minutes on its first start.
+  const { results, runProblems } = await waitForRun(300_000);
   started.dispose();
 
-  const { results, runProblems } = casetree.state();
   assert.deepEqual(runProblems, []);
   assert.deepEqual(sessions, ["coreclr Casetree: NUnit.Sample"]);
   assert.deepEqual(

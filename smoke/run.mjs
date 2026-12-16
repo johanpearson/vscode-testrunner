@@ -9,8 +9,12 @@ const vscode = await downloadAndUnzipVSCode();
 // VS Code's own terminal sets this, and it makes VS Code start as plain Node.
 delete process.env.ELECTRON_RUN_AS_NODE;
 
-smoke({ test: "panel.cjs", folder: join(root, "samples"), args: ["--disable-workspace-trust"] });
-smoke({ test: "untrusted.cjs", folder: mkdtempSync(join(tmpdir(), "untrusted-")), args: [] });
+smoke({
+  test: "panel.cjs",
+  folder: join(root, "samples"),
+  args: ["--disable-workspace-trust", "--disable-extensions"],
+});
+smoke({ test: "untrusted.cjs", folder: mkdtempSync(join(tmpdir(), "untrusted-")), args: ["--disable-extensions"] });
 
 // Debugging needs Microsoft's C# extension, so this test runs with it and no other.
 const extensions = join(root, ".vscode-test", "extensions-csharp");
@@ -21,11 +25,10 @@ smoke({
   test: "debug.cjs",
   folder: join(root, "samples"),
   args: ["--disable-workspace-trust", `--extensions-dir=${extensions}`],
-  disable: false,
 });
 
 // runTests from @vscode/test-electron always turns off workspace trust, so this starts VS Code itself.
-function smoke({ test, folder, args, disable = true }) {
+function smoke({ test, folder, args }) {
   // macOS limits the length of the socket path that VS Code creates in this folder.
   const userData = mkdtempSync(join(tmpdir(), "casetree-"));
   mkdirSync(join(userData, "User"));
@@ -39,7 +42,6 @@ function smoke({ test, folder, args, disable = true }) {
       `--extensionDevelopmentPath=${root}`,
       `--extensionTestsPath=${join(root, "smoke", test)}`,
       `--user-data-dir=${userData}`,
-      ...(disable ? ["--disable-extensions"] : []),
       "--disable-updates",
       "--skip-welcome",
       "--skip-release-notes",
