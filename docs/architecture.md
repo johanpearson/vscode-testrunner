@@ -609,13 +609,15 @@ The agreed scope is in the comment on #64: https://github.com/johanpearson/vscod
 
 - A case written out in a data source shows a status on its line, also when the data source is in another file. The declaration of the data source shows none. Failures stay in the file of the method.
 - On the line of a case with a place of its own, inline or in a data source, the commands at the cursor run, debug or show that case. A line with a case of several methods, such as a data source they share, runs all of them.
-- A case's result is outdated when the file of its method or the file of its line in a data source is edited after it arrived.
-- A data case is in the test list only after its method has run. Before that, its line shows "Not run", and running it runs its method.
+- A case's result is outdated when the file of its method or the file of its line in a data source is edited after it arrived. As for any outdated result, its method and class icons dim too and its failure is hidden.
+- A data case is in the test list only after its method has run. Before that, its line shows "Not run", running it runs its method, and its line shows the method's queued or running status during that run.
 
 Limits:
 
 - Only the line where a case starts counts at the cursor. On a later line of a case written over several lines, the cursor finds the class or method around it.
 - Opening a data case from the panel still opens its method. "Go to Data Source" opens its line.
+- Before its method's first run, "Show Test in Panel" on a data case line selects nothing, because the case has no row yet.
+- Any run request for a case that is not known runs its method, not only the commands at the cursor. Only a case read from source before its first run, or one removed since, can be such a case.
 
 ## Limits
 

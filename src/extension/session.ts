@@ -1,4 +1,4 @@
-import { prefixesOf, resultKey } from "../shared/keys.js";
+﻿import { prefixesOf, resultKey } from "../shared/keys.js";
 import type {
   Details,
   HelperCommand,
@@ -133,7 +133,7 @@ export class Session {
 
   private testsOf(request: TestRequest): QueuedRun {
     const debug = request.kind === "repeatLast" ? this.lastDebug : request.kind === "run" && request.debug === true;
-    const known = withKnownParts(request, testKeys(this.state.projects));
+    const known = withUnknownCasesAsMethods(request, testKeys(this.state.projects));
     return { ...runOf(this.state.projects, wantedBy(known, this.state.results, this.lastRunKeys)), debug };
   }
 
@@ -195,7 +195,7 @@ function wantedBy(request: TestRequest, results: TestsState["results"], lastRunK
 }
 
 // A case read from a data source is known only after its method has run, so its method runs instead.
-function withKnownParts(request: TestRequest, keys: string[]): TestRequest {
+function withUnknownCasesAsMethods(request: TestRequest, keys: string[]): TestRequest {
   if (request.kind !== "run") return request;
   const known = (prefix: string) => keys.some((key) => key.startsWith(prefix));
   return {

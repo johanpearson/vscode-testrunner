@@ -1,4 +1,4 @@
-import { locationKey, prefixesOf, projectKey } from "../shared/keys.js";
+﻿import { locationKey, prefixesOf, projectKey } from "../shared/keys.js";
 import type { Extent, Position, TestLocation } from "../shared/messages.js";
 
 export type { Position };
@@ -18,7 +18,7 @@ export class Locations {
   private readonly tests = new Map<string, SourceLocation>();
   private readonly sources = new Map<string, SourceLocation>();
   private readonly extents = new Map<string, Extent[]>();
-  // The cases with a place of their own, inline in tests or written out in a data source in sources.
+  // The cases with a place of their own.
   private readonly cases = new Set<string>();
 
   replace(path: string, locations: TestLocation[]): void {

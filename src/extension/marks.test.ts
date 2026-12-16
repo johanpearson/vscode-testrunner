@@ -127,17 +127,6 @@ describe("marksOf icons", () => {
     );
   });
 
-  const discounted = [result("Discounts", "passed", { case: tenOff })];
-  it.each<[string, SessionEvent[], string | undefined, [number, string, boolean][]]>([
-    ["as not run before a run", [], undefined, [[3, "notRun", false]]],
-    ["with its result", discounted, undefined, [[3, "passed", false]]],
-    ["as outdated after an edit of its own file", discounted, prices, [[3, "passed", true]]],
-    ["as outdated after an edit of its method's file", discounted, file, [[3, "passed", true]]],
-  ])("marks a case written out in a data source in another file %s", (_, events, editedFile, expected) => {
-    const { icons, failures } = marks(events, { edited: editedFile !== undefined, editedFile, shown: prices });
-    expect([icons.map(({ line, status, outdated }) => [line, status, outdated]), failures]).toEqual([expected, []]);
-  });
-
   it("marks a test that runs again after an edit as current", () => {
     const { icons } = marks([result("Ships", "passed")], { edited: true, after: [result("Ships", "running")] });
     expect(icons.find(({ line }) => line === 10)).toMatchObject({ status: "running", outdated: false });
@@ -154,6 +143,20 @@ describe("marksOf icons", () => {
       result("Adds", "failed", { case: adds2 }),
     ]);
     expect(icons.map(({ hover }) => hover)).toEqual(["Failed, 1.5 s", "Failed, 1.5 s", "Passed, 1.5 s", "Not run"]);
+  });
+});
+
+describe("marksOf a case written out in a data source in another file", () => {
+  const discounted = [result("Discounts", "passed", { case: tenOff })];
+  it.each<[string, SessionEvent[], string | undefined, [number, string, boolean][]]>([
+    ["as not run before a run", [], undefined, [[3, "notRun", false]]],
+    ["with its result", discounted, undefined, [[3, "passed", false]]],
+    ["as running while its whole method runs", [result("Discounts", "running")], undefined, [[3, "running", false]]],
+    ["as outdated after an edit of its own file", discounted, prices, [[3, "passed", true]]],
+    ["as outdated after an edit of its method's file", discounted, file, [[3, "passed", true]]],
+  ])("marks it %s", (_, events, editedFile, expected) => {
+    const { icons, failures } = marks(events, { edited: editedFile !== undefined, editedFile, shown: prices });
+    expect([icons.map(({ line, status, outdated }) => [line, status, outdated]), failures]).toEqual([expected, []]);
   });
 });
 
