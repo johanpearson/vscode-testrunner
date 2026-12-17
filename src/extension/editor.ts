@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import type { RunAction, RunRequest } from "../shared/messages.js";
 import type { SourceLocation } from "./locations.js";
-import { menuContextOf } from "./menu.js";
+import { menuContextOf, rowRequest } from "./menu.js";
 import type { Session } from "./session.js";
 
 // What the editor needs from the panel host. An interface, because main.ts imports this file.
@@ -9,6 +9,7 @@ export interface Tests {
   readonly session: Session | undefined;
   request(request: RunRequest): Promise<void>;
   reveal(key: string): Promise<void>;
+  openSource(key: string): Promise<void>;
 }
 
 type Keys = [string, ...string[]];
@@ -37,6 +38,14 @@ export function editorParts(tests: Tests, changed: vscode.Event<void>): vscode.D
     vscode.commands.registerCommand("casetree.debugTestAtCursor", () =>
       atCursor(tests, changed, (prefixes) => run({ kind: "run", prefixes, debug: true })),
     ),
+    vscode.commands.registerCommand("casetree.runTest", (context: unknown) => runRow(tests, rowRequest(context))),
+    vscode.commands.registerCommand("casetree.debugTest", (context: unknown) =>
+      runRow(tests, rowRequest(context, { debug: true })),
+    ),
+    vscode.commands.registerCommand("casetree.goToTest", async (context: unknown) => {
+      const { key } = menuContextOf(context);
+      if (key !== undefined) await tests.openSource(key);
+    }),
     vscode.commands.registerCommand("casetree.goToDataSource", (context: unknown) => goToDataSource(tests, context)),
     vscode.commands.registerCommand("casetree.showTestInPanel", () =>
       atCursor(tests, changed, ([key]) => tests.reveal(key)),
@@ -60,6 +69,11 @@ function once(event: vscode.Event<void>, listener: () => void): void {
     subscription.dispose();
     listener();
   });
+}
+
+// The right-click that opened the menu has already selected the row, as a row button does.
+async function runRow(tests: Tests, request: RunAction | undefined): Promise<void> {
+  if (request) await tests.request(request);
 }
 
 async function goToDataSource(tests: Tests, context: unknown): Promise<void> {

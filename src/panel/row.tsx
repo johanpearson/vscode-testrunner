@@ -2,6 +2,7 @@ import type { RunAction } from "../shared/messages.js";
 import { attributesOf } from "./attributes.js";
 import { IconButton } from "./icon-button.js";
 import { Method } from "./method.js";
+import { type Click, clicked } from "./click.js";
 import type { Action } from "./move.js";
 import type { Row } from "./rows.js";
 import { Section } from "./section.js";
@@ -16,6 +17,8 @@ interface RowProps {
 
 export function RowView({ row, id, selected, act, run }: RowProps) {
   const content = row.kind === "section" ? <Section {...row} /> : <Method {...row} />;
+  const handle = (type: Click["type"]) => (event: MouseEvent) =>
+    act(clicked({ type, onChevron: onChevron(event), key: row.key }));
   return (
     <div
       id={id}
@@ -23,8 +26,9 @@ export function RowView({ row, id, selected, act, run }: RowProps) {
       role="treeitem"
       aria-selected={selected}
       {...attributesOf(row)}
-      onClick={(event) => act({ kind: onChevron(event) ? "toggle" : "select", key: row.key })}
-      onDblClick={() => act({ kind: "open", key: row.key })}
+      onClick={handle("click")}
+      onDblClick={handle("dblclick")}
+      onContextMenu={handle("contextmenu")}
     >
       {content}
       {/* The list is one stop for the Tab key, so these buttons are for the mouse. Run Tests and Debug Tests do the same. */}

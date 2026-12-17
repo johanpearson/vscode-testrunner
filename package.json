@@ -97,6 +97,21 @@
         "category": "Casetree"
       },
       {
+        "command": "casetree.runTest",
+        "title": "Run Test",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.debugTest",
+        "title": "Debug Test",
+        "category": "Casetree"
+      },
+      {
+        "command": "casetree.goToTest",
+        "title": "Go to Test",
+        "category": "Casetree"
+      },
+      {
         "command": "casetree.runTestAtCursor",
         "title": "Run Test at Cursor",
         "category": "Casetree"
@@ -120,24 +135,39 @@
     "menus": {
       "webview/context": [
         {
+          "command": "casetree.runTest",
+          "group": "1_run@1",
+          "when": "webviewId == 'casetree.panel' && (webviewSection == 'class' || webviewSection == 'test')"
+        },
+        {
+          "command": "casetree.debugTest",
+          "group": "1_run@2",
+          "when": "webviewId == 'casetree.panel' && (webviewSection == 'class' || webviewSection == 'test')"
+        },
+        {
           "command": "casetree.runNamespace",
-          "group": "run@1",
+          "group": "1_run@3",
           "when": "webviewId == 'casetree.panel' && webviewSection == 'class' && hasNamespace"
         },
         {
           "command": "casetree.runProject",
-          "group": "run@2",
+          "group": "1_run@4",
           "when": "webviewId == 'casetree.panel' && webviewSection == 'class'"
         },
         {
-          "command": "casetree.copyName",
-          "group": "copy@1",
-          "when": "webviewId == 'casetree.panel' && webviewSection == 'test'"
+          "command": "casetree.goToTest",
+          "group": "2_go@1",
+          "when": "webviewId == 'casetree.panel' && (webviewSection == 'class' || webviewSection == 'test')"
         },
         {
           "command": "casetree.goToDataSource",
-          "group": "navigation@1",
+          "group": "2_go@2",
           "when": "webviewId == 'casetree.panel' && webviewSection == 'test' && hasDataSource"
+        },
+        {
+          "command": "casetree.copyName",
+          "group": "3_copy@1",
+          "when": "webviewId == 'casetree.panel' && webviewSection == 'test'"
         }
       ],
       "commandPalette": [
@@ -159,6 +189,18 @@
         },
         {
           "command": "casetree.runPlace",
+          "when": "false"
+        },
+        {
+          "command": "casetree.runTest",
+          "when": "false"
+        },
+        {
+          "command": "casetree.debugTest",
+          "when": "false"
+        },
+        {
+          "command": "casetree.goToTest",
           "when": "false"
         }
       ]

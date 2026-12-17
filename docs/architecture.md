@@ -54,7 +54,7 @@ src/
 ├── extension/
 │   ├── main.ts             # activate, webview, trust; imports vscode
 │   ├── debugger.ts         # attaches the C# debugger; imports vscode
-│   ├── editor.ts           # the links above tests, the commands at the cursor, Go to Data Source; imports vscode
+│   ├── editor.ts           # the links above tests, the commands at the cursor, the row commands of the context menu; imports vscode
 │   ├── marking.ts          # draws the status icons and failure messages; imports vscode
 │   ├── marks.ts            # marksOf, the icons and failures of one file
 │   ├── page.ts             # the HTML page and its content security policy
@@ -63,7 +63,7 @@ src/
 │   ├── session.ts          # the tests, results and run queue of one opened folder
 │   ├── locations.ts        # where each class and method is, moved along with edits
 │   ├── select.ts           # the part of the projects with some keys
-│   ├── menu.ts             # menuContextOf, what a context menu gives a command
+│   ├── menu.ts             # menuContextOf, what a context menu gives a command; rowRequest, what Run Test asks for
 │   ├── parts.ts            # what the Run Tests command offers
 │   └── throttle.ts         # limits how often the panel is updated
 └── panel/
@@ -74,7 +74,8 @@ src/
     ├── attributes.ts       # what a screen reader says about a row, and its context menu
     ├── details.ts          # detailsSections, the texts of a result in order
     ├── summary.ts          # summaryOf, the counts and failures of a class or method
-    └── move.ts             # move, what a key does
+    ├── move.ts             # move, what a key does
+    └── click.ts            # clicked, what a click, double-click or right-click on a row does
 smoke/                      # starts a real VS Code on the sample solution
 ```
 
@@ -618,6 +619,16 @@ Limits:
 - Opening a data case from the panel still opens its method. "Go to Data Source" opens its line.
 - Before its method's first run, "Show Test in Panel" on a data case line selects nothing, because the case has no row yet.
 - Any run request for a case that is not known runs its method, not only the commands at the cursor. Only a case read from source before its first run, or one removed since, can be such a case.
+
+## The panel's context menu (#65)
+
+The agreed scope is in the comment on #65: https://github.com/johanpearson/vscode-testrunner/issues/65#issuecomment-7798641173.
+
+- Class, method and case rows have Run Test, Debug Test and Go to Test. They send the same request as the row's buttons and the same open as a double-click. The right-click that opens the menu selects the row, as a row button does.
+- Their context carries the row key. A class row now carries it too.
+- A right-click selects its row first, so the selection and the details show the row the menu acts on. Selecting several rows is #67.
+- The commands are in `editor.ts`, because `main.ts` is at code-ratchet's function limit. `Tests` gives them the panel host's `openSource`.
+- Menu groups are `1_run`, `2_go` and `3_copy`, so the run commands come first. VS Code always shows a group named `navigation` first.
 
 ## Limits
 
