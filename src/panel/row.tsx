@@ -17,7 +17,7 @@ interface RowProps {
 
 export function RowView({ row, id, selected, act, run }: RowProps) {
   const content = row.kind === "section" ? <Section {...row} /> : <Method {...row} />;
-  const on = (type: Click["type"]) => (event: MouseEvent) =>
+  const handle = (type: Click["type"]) => (event: MouseEvent) =>
     act(clicked({ type, onChevron: onChevron(event), key: row.key }));
   return (
     <div
@@ -26,9 +26,9 @@ export function RowView({ row, id, selected, act, run }: RowProps) {
       role="treeitem"
       aria-selected={selected}
       {...attributesOf(row)}
-      onClick={on("click")}
-      onDblClick={on("dblclick")}
-      onContextMenu={on("contextmenu")}
+      onClick={handle("click")}
+      onDblClick={handle("dblclick")}
+      onContextMenu={handle("contextmenu")}
     >
       {content}
       {/* The list is one stop for the Tab key, so these buttons are for the mouse. Run Tests and Debug Tests do the same. */}

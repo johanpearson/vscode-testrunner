@@ -38,9 +38,9 @@ export function editorParts(tests: Tests, changed: vscode.Event<void>): vscode.D
     vscode.commands.registerCommand("casetree.debugTestAtCursor", () =>
       atCursor(tests, changed, (prefixes) => run({ kind: "run", prefixes, debug: true })),
     ),
-    vscode.commands.registerCommand("casetree.runTest", (context: unknown) => runRow(tests, context)),
+    vscode.commands.registerCommand("casetree.runTest", (context: unknown) => runRow(tests, rowRequest(context))),
     vscode.commands.registerCommand("casetree.debugTest", (context: unknown) =>
-      runRow(tests, context, { debug: true }),
+      runRow(tests, rowRequest(context, { debug: true })),
     ),
     vscode.commands.registerCommand("casetree.goToTest", async (context: unknown) => {
       const { key } = menuContextOf(context);
@@ -71,11 +71,9 @@ function once(event: vscode.Event<void>, listener: () => void): void {
   });
 }
 
-// Like the row's buttons, it selects the row so that the details show what ran.
-async function runRow(tests: Tests, context: unknown, debug?: { debug: true }): Promise<void> {
-  const request = rowRequest(context, debug);
-  if (!request) return;
-  await Promise.all([...request.prefixes.map((key) => tests.reveal(key)), tests.request(request)]);
+// The right-click that opened the menu has already selected the row, as a row button does.
+async function runRow(tests: Tests, request: RunAction | undefined): Promise<void> {
+  if (request) await tests.request(request);
 }
 
 async function goToDataSource(tests: Tests, context: unknown): Promise<void> {

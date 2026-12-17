@@ -624,7 +624,7 @@ Limits:
 
 The agreed scope is in the comment on #65: https://github.com/johanpearson/vscode-testrunner/issues/65#issuecomment-7798641173.
 
-- Class, method and case rows have Run Test, Debug Test and Go to Test. They send the same request as the row's buttons and the same open as a double-click. Run Test and Debug Test also select the row, as the buttons do.
+- Class, method and case rows have Run Test, Debug Test and Go to Test. They send the same request as the row's buttons and the same open as a double-click. The right-click that opens the menu selects the row, as a row button does.
 - Their context carries the row key. A class row now carries it too.
 - A right-click selects its row first, so the selection and the details show the row the menu acts on. Selecting several rows is #67.
 - The commands are in `editor.ts`, because `main.ts` is at code-ratchet's function limit. `Tests` gives them the panel host's `openSource`.
