@@ -49,10 +49,11 @@ function describeTest(row: MethodRow | CaseRow): string {
 export const togetherText = "runs with the cases of the same name";
 
 // VS Code reads this to show the commands from package.json, and gives it to the command.
-function menuContext({ project, namespace }: SectionRow): string {
+function menuContext({ key, project, namespace }: SectionRow): string {
   return JSON.stringify({
     webviewSection: "class",
     preventDefaultContextMenuItems: true,
+    key,
     project,
     namespace,
     hasNamespace: namespace !== undefined,
